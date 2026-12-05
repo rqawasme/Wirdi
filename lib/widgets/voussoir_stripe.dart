@@ -114,10 +114,17 @@ class VoussoirStripe extends StatelessWidget {
     }
     return Semantics(
       container: true,
-      value: lit == null ? '${(value! * 100).round()}%' : '$lit of $segments',
+      value: lit == null ? '${_percent(value!)}%' : '$lit of $segments',
       child: stripe,
     );
   }
+
+  /// [value] as a whole percentage, rounded down for the same reason the
+  /// painter quantises down: a stripe that is not full must not be announced
+  /// as 100%. With the painter's slack, so 0.29 is 29 and not
+  /// 28.999999999999996 floored to 28.
+  static int _percent(double value) =>
+      (value.clamp(0.0, 1.0) * 100 + _VoussoirPainter._boundarySlack).floor();
 }
 
 class _VoussoirPainter extends CustomPainter {

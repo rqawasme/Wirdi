@@ -844,6 +844,8 @@ void main() {
       expect(player.finished, isFalse);
       expect(user.saves, 0);
       expect(user.completions, 0);
+      expect(player.percentComplete, 0);
+      expect(player.stepsLeft, 0);
     });
   });
 
@@ -939,6 +941,173 @@ void main() {
 
       player.decrement();
       expect(player.collectionProgress, 0.25);
+    });
+  });
+
+  group('the line under the stripe', () {
+    /// Sixteen steps shaped like the morning adhkar: a hundred-count third
+    /// step among single ones, which is where steps and repetitions part ways.
+    ResolvedCollection morningShaped() => collectionOf(<CollectionEntry>[
+      dhikrItem(1001, position: 1),
+      dhikrItem(1002, position: 2, count: 10),
+      dhikrItem(1003, position: 3, count: 100),
+      for (int position = 4; position <= 16; position++)
+        dhikrItem(1000 + position, position: position),
+    ]);
+
+    test('weighs steps the way the stripe does, not repetitions', () {
+      final WirdPlayer player = playerFor(morningShaped());
+      expect(player.percentComplete, 0);
+      expect(player.stepsLeft, 16, reason: 'the step being said is left');
+
+      player.skipForward();
+      player.skipForward();
+      // On the hundred-count step, with two of sixteen behind it.
+      expect(player.percentComplete, 12);
+      expect(player.stepsLeft, 14);
+
+      for (int tap = 0; tap < 100; tap++) {
+        player.increment();
+      }
+      // Three segments of sixteen: 18%, the bar's own reading, though 111 of
+      // the wird's 140 repetitions are done.
+      expect(player.stepIndex, 3);
+      expect(player.percentComplete, 18);
+      expect(player.stepsLeft, 13);
+    });
+
+    test('climbs through a long step while the steps left holds still', () {
+      final WirdPlayer player = playerFor(morningShaped());
+      player.skipForward();
+      player.skipForward();
+
+      for (int tap = 0; tap < 50; tap++) {
+        player.increment();
+      }
+      // Half of the third step's share: 2.5 of 16 is 15.625%.
+      expect(player.percentComplete, 15);
+      // Only the band's number runs with the thumb.
+      expect(player.stepsLeft, 14);
+    });
+
+    test('counts the ayahs of a surah, the way the stripe does', () {
+      final WirdPlayer player = playerFor(
+        collectionOf(<CollectionEntry>[
+          surahItem(112, position: 1, ayahCount: 4, count: 3),
+          dhikrItem(1001, position: 2),
+        ]),
+      );
+
+      player.increment();
+      // One ayah of twelve taps, in the first of two steps: 1/24 is 4.17%.
+      expect(player.percentComplete, 4);
+      expect(player.stepsLeft, 2);
+    });
+
+    test('lands exactly on the whole percent of every step boundary', () {
+      final WirdPlayer player = playerFor(
+        collectionOf(<CollectionEntry>[
+          RepeatBlock(
+            group: 1,
+            repeatCount: 100,
+            entries: <CollectionItemEntry>[dhikrItem(1001, position: 1)],
+          ),
+        ]),
+      );
+      expect(player.steps, hasLength(100));
+
+      for (int step = 0; step < 100; step++) {
+        expect(player.percentComplete, step, reason: 'on step ${step + 1}');
+        expect(player.stepsLeft, 100 - step);
+        if (step == 29) {
+          // The trap: off the fraction, step thirty reads a percent behind.
+          expect(
+            (player.collectionProgress * 100).floor(),
+            28,
+            reason: 'what flooring the fraction would have shown',
+          );
+        }
+        player.skipForward();
+      }
+    });
+
+    test('rounds down, and says 100 only once the wird is finished', () {
+      final WirdPlayer player = playerFor(
+        collectionOf(<CollectionEntry>[
+          dhikrItem(1001, position: 1),
+          dhikrItem(1002, position: 2),
+          dhikrItem(1003, position: 3, count: 100),
+        ]),
+      );
+      player.skipForward();
+      player.skipForward();
+      expect(player.stepsLeft, 1);
+
+      for (int tap = 0; tap < 99; tap++) {
+        player.increment();
+      }
+      // 99.67% is not done.
+      expect(player.percentComplete, 99);
+
+      player.increment();
+      expect(player.finished, isTrue);
+      expect(player.percentComplete, 100);
+      expect(player.stepsLeft, 0);
+    });
+
+    test('never reads 100 on a position the wird has not finished', () {
+      final ResolvedCollection collection = collectionOf(<CollectionEntry>[
+        dhikrItem(1001, position: 1),
+        dhikrItem(1002, position: 2, count: 3),
+      ]);
+      // A stored count at the last step's target: a row this app would not
+      // write, and one the player clamps to rather than finishes on.
+      final WirdPlayer player = playerFor(
+        collection,
+        resumeFrom: WirdProgress.atStep(
+          collectionId: collection.id,
+          step: collection.steps.last,
+          currentCount: 3,
+          updatedAt: now,
+        ),
+      );
+
+      expect(player.finished, isFalse);
+      expect(player.collectionProgress, 1);
+      expect(player.percentComplete, 99);
+      expect(player.stepsLeft, 1);
+    });
+
+    test('goes back with a skip back and with undo, and starts over', () async {
+      final WirdPlayer player = playerFor(
+        collectionOf(<CollectionEntry>[
+          dhikrItem(1001, position: 1),
+          dhikrItem(1002, position: 2),
+          dhikrItem(1003, position: 3),
+          dhikrItem(1004, position: 4),
+        ]),
+      );
+
+      player.increment();
+      player.increment();
+      expect(player.percentComplete, 50);
+      expect(player.stepsLeft, 2);
+
+      player.skipBackward();
+      expect(player.percentComplete, 25);
+      expect(player.stepsLeft, 3);
+
+      player.decrement();
+      // Back on the first step at its full count: a quarter, from the other
+      // side of the boundary, and that step is not left any more than it was.
+      expect(player.stepIndex, 0);
+      expect(player.percentComplete, 25);
+      expect(player.stepsLeft, 4);
+
+      player.startOver();
+      await player.writes;
+      expect(player.percentComplete, 0);
+      expect(player.stepsLeft, 4);
     });
   });
 

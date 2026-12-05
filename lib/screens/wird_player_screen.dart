@@ -541,9 +541,14 @@ class _Player extends StatelessWidget {
           // the current step's own share counted inside its segment. The
           // step's indicator is the number below it — the stripe measures the
           // whole thing, or it measures neither.
-          child: VoussoirStripe.progress(
-            value: player.collectionProgress,
-            segments: player.stripeSegments,
+          //
+          // Silent to a screen reader: the line under it says the same thing
+          // in words, and one reading of the wird's progress is enough.
+          child: ExcludeSemantics(
+            child: VoussoirStripe.progress(
+              value: player.collectionProgress,
+              segments: player.stripeSegments,
+            ),
           ),
         ),
       ),
@@ -557,6 +562,9 @@ class _Player extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                // Above the header rather than inside it, so it holds its
+                // place when the step header gives way to the finished one.
+                _WirdProgressLine(player: player),
                 if (player.finished)
                   _CompleteHeader(player: player, reveal: reveal)
                 else
@@ -609,6 +617,74 @@ class _EmptyCollection extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The stripe above it, in words: how far through the wird, and how many steps
+/// are still to come.
+///
+/// Quiet by design — the caption style of the step's position line, in the
+/// muted colour — because it answers a question asked now and then ("how much
+/// longer?"), not one asked on every tap. The percentage is the stripe's own
+/// measure, so the two never disagree, and the steps left changes only when a
+/// step does, so the only number on the screen that runs with the thumb is
+/// still the one in the band.
+///
+/// Its first column is there on every step, the finished one included, so the
+/// row is always the same height and nothing under it moves at the end.
+class _WirdProgressLine extends StatelessWidget {
+  const _WirdProgressLine({required this.player});
+
+  final WirdPlayer player;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final TextStyle? style = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      // Both halves change in place, and a proportional 1 is narrower than a
+      // 7: without this the percentage shifts sideways as it climbs.
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    );
+    final (String percent, String? left) = _progressLine(player);
+
+    return Semantics(
+      container: true,
+      label: 'Wird progress',
+      value: left == null ? percent : '$percent, $left',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            WirdiMetrics.readingColumnPadding,
+            WirdiMetrics.space2,
+            WirdiMetrics.readingColumnPadding,
+            0,
+          ),
+          child: Row(
+            children: <Widget>[
+              Text(percent, style: style),
+              const Spacer(),
+              if (left != null) Text(left, style: style),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The line under the stripe, as (how far through, what is left).
+///
+/// `18%` and `13 steps left`. On the last step the second half says so in
+/// words rather than as `1 steps left`, and it goes away entirely where there
+/// is nothing to count across: once the wird is finished — `0 steps left`
+/// would read as nothing having been done, the same reason the band shows a
+/// check rather than a zero — and in a wird of one step, where the band
+/// already says everything there is to say.
+(String, String?) _progressLine(WirdPlayer player) {
+  final String percent = '${player.percentComplete}%';
+  if (player.finished || player.steps.length == 1) return (percent, null);
+  final int left = player.stepsLeft;
+  return (percent, left == 1 ? 'Last step' : '$left steps left');
 }
 
 /// What this step is, and where in it the reciter is.
