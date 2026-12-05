@@ -51,6 +51,7 @@ void main() {
   Future<void> openAt(
     WidgetTester tester,
     int stepIndex, {
+    CollectionId id = mixed,
     double height = 1400,
     bool disableAnimations = false,
   }) async {
@@ -61,10 +62,10 @@ void main() {
     if (stepIndex > 0) {
       final ResolvedCollection resolved = await dbs
           .collectionRepository()
-          .resolve(mixed);
+          .resolve(id);
       await dbs.userRepository().saveProgress(
         WirdProgress.atStep(
-          collectionId: mixed,
+          collectionId: id,
           step: resolved.steps[stepIndex],
           currentCount: 0,
         ),
@@ -86,7 +87,7 @@ void main() {
               data: MediaQuery.of(
                 context,
               ).copyWith(disableAnimations: disableAnimations),
-              child: const WirdPlayerScreen(collectionId: mixed),
+              child: WirdPlayerScreen(collectionId: id),
             ),
           ),
         ),
@@ -487,6 +488,113 @@ void main() {
       await openAt(tester, 7);
 
       expect(_stripe(tester).value, closeTo(0.5, 0.0001));
+    });
+  });
+
+  group('the line under the stripe', () {
+    testWidgets('starts at nothing done and every step to come', (
+      WidgetTester tester,
+    ) async {
+      await openAt(tester, 0);
+
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('14 steps left'), findsOneWidget);
+    });
+
+    testWidgets('reads the stripe, and holds the steps left through a step', (
+      WidgetTester tester,
+    ) async {
+      // Step two of fourteen: a dhikr said a hundred times.
+      await openAt(tester, 1);
+      expect(find.text('7%'), findsOneWidget);
+      expect(find.text('13 steps left'), findsOneWidget);
+
+      final Finder text = find.text('PLACEHOLDER dhikr 1002 translation');
+      for (int tap = 0; tap < 50; tap++) {
+        await tester.tap(text);
+        await tester.pump();
+      }
+
+      // Half of one step's share: 1.5 of 14 is 10.7%. The steps left has not
+      // moved — the band is the number that runs with the thumb.
+      expect(find.text('50'), findsOneWidget);
+      expect(find.text('10%'), findsOneWidget);
+      expect(find.text('13 steps left'), findsOneWidget);
+    });
+
+    testWidgets('is half way at the half way step', (
+      WidgetTester tester,
+    ) async {
+      await openAt(tester, 7);
+
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('7 steps left'), findsOneWidget);
+    });
+
+    testWidgets('says the last step in words', (WidgetTester tester) async {
+      await openAt(tester, 13);
+
+      expect(find.text('92%'), findsOneWidget);
+      expect(find.text('Last step'), findsOneWidget);
+      expect(find.textContaining('steps left'), findsNothing);
+    });
+
+    testWidgets('has nothing to count across in a wird of one step', (
+      WidgetTester tester,
+    ) async {
+      await openAt(
+        tester,
+        0,
+        id: const BuiltinCollectionId(simpleCollectionId),
+      );
+
+      // The band already says everything there is to say about the only
+      // step, so the line keeps its percentage and drops the rest.
+      expect(find.text('1 of 1'), findsOneWidget);
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('Last step'), findsNothing);
+      expect(find.textContaining('steps left'), findsNothing);
+    });
+
+    testWidgets('is full at the end, with no zero left, and does not move', (
+      WidgetTester tester,
+    ) async {
+      await openAt(tester, 13);
+      final Rect before = tester.getRect(find.text('92%'));
+
+      final Finder text = find.text('PLACEHOLDER dhikr 1003 translation');
+      await tester.tap(text);
+      await tester.pump();
+      await tester.tap(text);
+      await tester.pump();
+      await tester.tap(text);
+      await tester.pump();
+
+      expect(find.text('Wird complete'), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
+      // `0 steps left` would read as nothing done, the same reason the band
+      // shows a check rather than a zero.
+      expect(find.text('Last step'), findsNothing);
+      expect(find.textContaining('left'), findsNothing);
+      // The header under it changes; the line does not.
+      expect(tester.getRect(find.text('100%')).top, before.top);
+      expect(tester.getRect(find.text('100%')).height, before.height);
+    });
+
+    testWidgets('is one reading for a screen reader, not two', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await openAt(tester, 1);
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Wird progress')),
+        isSemantics(label: 'Wird progress', value: '7%, 13 steps left'),
+      );
+      // The stripe above it says nothing of its own: the same percentage
+      // twice over is noise on a screen read aloud.
+      expect(find.semantics.byValue(RegExp('%')), findsOne);
+      semantics.dispose();
     });
   });
 

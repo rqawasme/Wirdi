@@ -247,6 +247,43 @@ class WirdPlayer extends ChangeNotifier {
     return ((_stepIndex + stepProgress) / steps.length).clamp(0.0, 1.0);
   }
 
+  /// How far through the whole collection, as a whole percentage: the
+  /// stripe's own [collectionProgress], rounded down.
+  ///
+  /// The line under the stripe reads this, so it weighs steps the way the
+  /// stripe does — every step an equal share, however many times it is said —
+  /// and the number never contradicts the bar it sits under. A morning wird
+  /// whose third step is said a hundred times is at 18% once that step is
+  /// done, because the bar is three segments of sixteen along, even though
+  /// most of its repetitions are behind the reciter.
+  ///
+  /// Worked in integers rather than off the fraction. `(29 + 0) / 100 * 100`
+  /// is 28.999999999999996 in binary floating point, and a floor of that sits
+  /// a percent behind on exactly the step where it should have moved.
+  ///
+  /// Down rather than to the nearest, and never 100 until the wird is done:
+  /// 99.6% is not finished, and the only thing allowed to say it is
+  /// [finished].
+  int get percentComplete {
+    if (isEmpty) return 0;
+    if (_finished) return 100;
+    final int taps = stepTaps;
+    // A step with nothing to count is a step done, which is how
+    // [stepProgress] treats it too.
+    final int percent = taps <= 0
+        ? (_stepIndex + 1) * 100 ~/ steps.length
+        : (_stepIndex * taps + stepTapsDone) * 100 ~/ (steps.length * taps);
+    return math.min(99, percent);
+  }
+
+  /// Steps not yet behind the reciter, the one being recited included.
+  ///
+  /// By position, the way the stripe counts: a step skipped past is behind,
+  /// not left. The player knows where the reciter is and not which steps were
+  /// said, so a number that tried to know more would be guessing. Zero once
+  /// the wird is finished.
+  int get stepsLeft => isEmpty || _finished ? 0 : steps.length - _stepIndex;
+
   /// How many segments the stripe is cut into: one per step, up to
   /// [maxStripeSegments].
   int get stripeSegments =>
