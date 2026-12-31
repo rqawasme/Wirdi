@@ -23,14 +23,12 @@ class KhatamReader extends ChangeNotifier {
     required KhatamRepository repository,
     required PlayerHaptics haptics,
     required DateTime Function() clock,
-    VoidCallback? onSaved,
   }) : _id = khatam.id,
        _goal = khatam.dailyGoal,
        _index = index,
        _repository = repository,
        _haptics = haptics,
        _now = clock,
-       _onSaved = onSaved,
        _read = khatam.ayahsRead {
     final KhatamDay? today = khatam.today;
     _day = today != null && today.dateKey == dateKey(_now())
@@ -45,9 +43,6 @@ class KhatamReader extends ChangeNotifier {
   final KhatamRepository _repository;
   final PlayerHaptics _haptics;
   final DateTime Function() _now;
-
-  /// After each place is on disk, for whatever else shows it.
-  final VoidCallback? _onSaved;
 
   int _read;
   late KhatamDay _day;
@@ -145,7 +140,6 @@ class KhatamReader extends ChangeNotifier {
           day: day,
           finished: done,
         );
-        _onSaved?.call();
       } on Object catch (error, stack) {
         // Reported rather than thrown at a tap nobody is awaiting. The next
         // tap writes the whole place again, so one failure costs nothing.

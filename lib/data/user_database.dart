@@ -21,7 +21,7 @@ class UserDatabase extends _$UserDatabase {
   factory UserDatabase.memory() => UserDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -72,6 +72,7 @@ class UserDatabase extends _$UserDatabase {
     // 7 -> 8 adds `khatams` and `khatam_days`, the reading of the whole Quran.
     // Nothing existing is touched: a database from version 7 comes forward
     // with none under way, since starting one is the user's to do.
+    // 8 -> 9 gives a khatam an optional reminder, off until asked for.
     //
     // Two rules hold every step here, and both were learned the hard way.
     //
@@ -128,6 +129,9 @@ class UserDatabase extends _$UserDatabase {
       if (from < 8) {
         await m.createTable(khatams);
         await m.createTable(khatamDays);
+      }
+      if (from < 9 && !await _hasColumn('khatams', 'reminder_minutes')) {
+        await m.addColumn(khatams, khatams.reminderMinutes);
       }
     },
     beforeOpen: (OpeningDetails details) async {

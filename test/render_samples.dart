@@ -238,7 +238,7 @@ void main() {
     await tester.tap(find.text('Khatam'));
     await settle(tester);
     await shoot(tester, '01c-khatam-start');
-    await tester.tap(find.text('Start khatam'));
+    await tester.tap(find.text('Add to Home'));
     await settle(tester);
     Future<void> readTo(int from, int to) async {
       final Khatam khatam = (await data.khatamRepository.active())!;
@@ -278,6 +278,65 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await settle(tester);
     await shoot(tester, '01c-khatam-tile');
+
+    // Home with it on, part-way and past the goal; the tracker's view of it,
+    // over a week with one short day; and the end.
+    final Khatam running = (await data.khatamRepository.active())!;
+    int at = 0;
+    for (final (int back, int read) in <(int, int)>[
+      (6, 24), (5, 20), (4, 20), (3, 31), (2, 12), (1, 25), (0, 9), //
+    ]) {
+      await data.khatamRepository.savePlace(
+        running.id,
+        ayahsRead: at + read,
+        day: KhatamDay(
+          dateKey: dateKeyDaysBefore(DateTime.now(), back),
+          from: at,
+          to: at + read,
+          goal: 20,
+        ),
+        finished: false,
+      );
+      at += read;
+    }
+    Future<void> backHome() async {
+      // Through the reader and out: the way the count gets refreshed.
+      await tester.tap(find.textContaining('Continue at'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
+    }
+
+    await tester.tap(find.text(WirdiTab.home.label));
+    await settle(tester);
+    await backHome();
+    await shoot(tester, '01d-home-khatam');
+    await tester.tap(find.text(WirdiTab.tracker.label));
+    await settle(tester);
+    await tester.tap(find.text('Everything'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Khatam'));
+    await settle(tester);
+    await shoot(tester, '01d-tracker-khatam');
+    await tester.tap(find.text('Khatam').last);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Everything'));
+    await settle(tester);
+    await readTo(at - 9, at + 20);
+    await tester.tap(find.text(WirdiTab.home.label));
+    await settle(tester);
+    await backHome();
+    await shoot(tester, '01d-home-khatam-done');
+    await readTo(6200, 6235);
+    await tester.tap(find.textContaining('Continue at'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Next ayah')));
+    await settle(tester);
+    await shoot(tester, '01d-khatam-finished');
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    await tester.tap(find.text(WirdiTab.collections.label));
+    await settle(tester);
     await tester.tap(find.text('Premade collections'));
     await settle(tester);
     await shoot(tester, '01b0-premade');

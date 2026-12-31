@@ -30,7 +30,7 @@ void main() {
   /// What [UserDatabase.schemaVersion] is, named once: every test here asserts
   /// that a database wound back reaches the current version, and a bump should
   /// be one edit rather than a dozen.
-  const int current = 8;
+  const int current = 9;
 
   late Directory dir;
   late File file;
@@ -499,5 +499,22 @@ void main() {
       windBackTo(7, <String>['DROP TABLE khatam_days']);
       await expectWorks();
     });
+  });
+
+  test('8 -> 9 keeps a khatam and lets it be given a reminder', () async {
+    windBackTo(8, <String>[
+      'ALTER TABLE khatams DROP COLUMN reminder_minutes',
+      'INSERT INTO khatams (id, daily_goal, ayahs_read, started_at, '
+          "updated_at) VALUES ('k', 20, 169, 0, 0)",
+    ]);
+    final UserDatabase db = UserDatabase.openFile(file);
+    final DriftKhatamRepository khatams = DriftKhatamRepository(db);
+    final Khatam khatam = (await khatams.active())!;
+    expect(khatam.ayahsRead, 169);
+    expect(khatam.reminder, isNull);
+    await khatams.setReminder('k', const ReminderTime(6, 30));
+    expect((await khatams.active())!.reminder, const ReminderTime(6, 30));
+    await db.close();
+    expect(versionOf(file), current);
   });
 }

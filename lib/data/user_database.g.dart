@@ -3128,6 +3128,17 @@ class Khatams extends Table with TableInfo<Khatams, KhatamRow> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  static const VerificationMeta _reminderMinutesMeta = const VerificationMeta(
+    'reminderMinutes',
+  );
+  late final GeneratedColumn<int> reminderMinutes = GeneratedColumn<int>(
+    'reminder_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3137,6 +3148,7 @@ class Khatams extends Table with TableInfo<Khatams, KhatamRow> {
     endedAt,
     finishedAt,
     updatedAt,
+    reminderMinutes,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3197,6 +3209,15 @@ class Khatams extends Table with TableInfo<Khatams, KhatamRow> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('reminder_minutes')) {
+      context.handle(
+        _reminderMinutesMeta,
+        reminderMinutes.isAcceptableOrUnknown(
+          data['reminder_minutes']!,
+          _reminderMinutesMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3234,6 +3255,10 @@ class Khatams extends Table with TableInfo<Khatams, KhatamRow> {
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
       )!,
+      reminderMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_minutes'],
+      ),
     );
   }
 
@@ -3254,6 +3279,7 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
   final int? endedAt;
   final int? finishedAt;
   final int updatedAt;
+  final int? reminderMinutes;
   const KhatamRow({
     required this.id,
     required this.dailyGoal,
@@ -3262,6 +3288,7 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
     this.endedAt,
     this.finishedAt,
     required this.updatedAt,
+    this.reminderMinutes,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3277,6 +3304,9 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
       map['finished_at'] = Variable<int>(finishedAt);
     }
     map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || reminderMinutes != null) {
+      map['reminder_minutes'] = Variable<int>(reminderMinutes);
+    }
     return map;
   }
 
@@ -3293,6 +3323,7 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
       endedAt: serializer.fromJson<int?>(json['ended_at']),
       finishedAt: serializer.fromJson<int?>(json['finished_at']),
       updatedAt: serializer.fromJson<int>(json['updated_at']),
+      reminderMinutes: serializer.fromJson<int?>(json['reminder_minutes']),
     );
   }
   @override
@@ -3306,6 +3337,7 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
       'ended_at': serializer.toJson<int?>(endedAt),
       'finished_at': serializer.toJson<int?>(finishedAt),
       'updated_at': serializer.toJson<int>(updatedAt),
+      'reminder_minutes': serializer.toJson<int?>(reminderMinutes),
     };
   }
 
@@ -3317,6 +3349,7 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
     Value<int?> endedAt = const Value.absent(),
     Value<int?> finishedAt = const Value.absent(),
     int? updatedAt,
+    Value<int?> reminderMinutes = const Value.absent(),
   }) => KhatamRow(
     id: id ?? this.id,
     dailyGoal: dailyGoal ?? this.dailyGoal,
@@ -3325,6 +3358,9 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
     finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    reminderMinutes: reminderMinutes.present
+        ? reminderMinutes.value
+        : this.reminderMinutes,
   );
   KhatamRow copyWithCompanion(KhatamsCompanion data) {
     return KhatamRow(
@@ -3337,6 +3373,9 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
           ? data.finishedAt.value
           : this.finishedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      reminderMinutes: data.reminderMinutes.present
+          ? data.reminderMinutes.value
+          : this.reminderMinutes,
     );
   }
 
@@ -3349,7 +3388,8 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('finishedAt: $finishedAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('reminderMinutes: $reminderMinutes')
           ..write(')'))
         .toString();
   }
@@ -3363,6 +3403,7 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
     endedAt,
     finishedAt,
     updatedAt,
+    reminderMinutes,
   );
   @override
   bool operator ==(Object other) =>
@@ -3374,7 +3415,8 @@ class KhatamRow extends DataClass implements Insertable<KhatamRow> {
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.finishedAt == this.finishedAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.reminderMinutes == this.reminderMinutes);
 }
 
 class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
@@ -3385,6 +3427,7 @@ class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
   final Value<int?> endedAt;
   final Value<int?> finishedAt;
   final Value<int> updatedAt;
+  final Value<int?> reminderMinutes;
   final Value<int> rowid;
   const KhatamsCompanion({
     this.id = const Value.absent(),
@@ -3394,6 +3437,7 @@ class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
     this.endedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.reminderMinutes = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   KhatamsCompanion.insert({
@@ -3404,6 +3448,7 @@ class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
     this.endedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
     required int updatedAt,
+    this.reminderMinutes = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        dailyGoal = Value(dailyGoal),
@@ -3417,6 +3462,7 @@ class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
     Expression<int>? endedAt,
     Expression<int>? finishedAt,
     Expression<int>? updatedAt,
+    Expression<int>? reminderMinutes,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3427,6 +3473,7 @@ class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
       if (endedAt != null) 'ended_at': endedAt,
       if (finishedAt != null) 'finished_at': finishedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (reminderMinutes != null) 'reminder_minutes': reminderMinutes,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3439,6 +3486,7 @@ class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
     Value<int?>? endedAt,
     Value<int?>? finishedAt,
     Value<int>? updatedAt,
+    Value<int?>? reminderMinutes,
     Value<int>? rowid,
   }) {
     return KhatamsCompanion(
@@ -3449,6 +3497,7 @@ class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
       endedAt: endedAt ?? this.endedAt,
       finishedAt: finishedAt ?? this.finishedAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      reminderMinutes: reminderMinutes ?? this.reminderMinutes,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3477,6 +3526,9 @@ class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
+    if (reminderMinutes.present) {
+      map['reminder_minutes'] = Variable<int>(reminderMinutes.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3493,6 +3545,7 @@ class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
           ..write('endedAt: $endedAt, ')
           ..write('finishedAt: $finishedAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('reminderMinutes: $reminderMinutes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4801,17 +4854,17 @@ abstract class _$UserDatabase extends GeneratedDatabase {
     required String to,
   }) {
     return customSelect(
-      'SELECT DISTINCT date_key FROM completions WHERE date_key >= ?1 AND date_key <= ?2 ORDER BY date_key',
+      'SELECT date_key FROM completions WHERE date_key >= ?1 AND date_key <= ?2 UNION SELECT date_key FROM khatam_days WHERE to_ayah - from_ayah >= goal AND date_key >= ?1 AND date_key <= ?2 ORDER BY date_key',
       variables: [Variable<String>(from), Variable<String>(to)],
-      readsFrom: {completions},
+      readsFrom: {completions, khatamDays},
     ).map((QueryRow row) => row.read<String>('date_key'));
   }
 
   Selectable<String> completionDatesDescending() {
     return customSelect(
-      'SELECT DISTINCT date_key FROM completions ORDER BY date_key DESC',
+      'SELECT date_key FROM completions UNION SELECT date_key FROM khatam_days WHERE to_ayah - from_ayah >= goal ORDER BY date_key DESC',
       variables: [],
-      readsFrom: {completions},
+      readsFrom: {completions, khatamDays},
     ).map((QueryRow row) => row.read<String>('date_key'));
   }
 
@@ -4958,13 +5011,15 @@ abstract class _$UserDatabase extends GeneratedDatabase {
     required String id,
     required int dailyGoal,
     required int now,
+    int? reminderMinutes,
   }) {
     return customInsert(
-      'INSERT INTO khatams (id, daily_goal, ayahs_read, started_at, updated_at) VALUES (?1, ?2, 0, ?3, ?3)',
+      'INSERT INTO khatams (id, daily_goal, ayahs_read, started_at, updated_at, reminder_minutes) VALUES (?1, ?2, 0, ?3, ?3, ?4)',
       variables: [
         Variable<String>(id),
         Variable<int>(dailyGoal),
         Variable<int>(now),
+        Variable<int>(reminderMinutes),
       ],
       updates: {khatams},
     );
@@ -4979,6 +5034,23 @@ abstract class _$UserDatabase extends GeneratedDatabase {
       'UPDATE khatams SET daily_goal = ?1, updated_at = ?2 WHERE id = ?3',
       variables: [
         Variable<int>(dailyGoal),
+        Variable<int>(updatedAt),
+        Variable<String>(id),
+      ],
+      updates: {khatams},
+      updateKind: UpdateKind.update,
+    );
+  }
+
+  Future<int> updateKhatamReminder({
+    int? reminderMinutes,
+    required int updatedAt,
+    required String id,
+  }) {
+    return customUpdate(
+      'UPDATE khatams SET reminder_minutes = ?1, updated_at = ?2 WHERE id = ?3',
+      variables: [
+        Variable<int>(reminderMinutes),
         Variable<int>(updatedAt),
         Variable<String>(id),
       ],
@@ -5024,6 +5096,20 @@ abstract class _$UserDatabase extends GeneratedDatabase {
       variables: [Variable<String>(khatam), Variable<String>(dateKey)],
       readsFrom: {khatamDays},
     ).asyncMap(khatamDays.mapFromRow);
+  }
+
+  Selectable<KhatamDayTotalsResult> khatamDayTotals() {
+    return customSelect(
+      'SELECT date_key, SUM(to_ayah - from_ayah) AS ayahs, MAX(to_ayah - from_ayah >= goal) AS kept FROM khatam_days WHERE to_ayah > from_ayah GROUP BY date_key ORDER BY date_key',
+      variables: [],
+      readsFrom: {khatamDays},
+    ).map(
+      (QueryRow row) => KhatamDayTotalsResult(
+        dateKey: row.read<String>('date_key'),
+        ayahs: row.readNullable<int>('ayahs'),
+        kept: row.readNullable<bool>('kept'),
+      ),
+    );
   }
 
   Future<int> upsertKhatamDay({
@@ -6925,6 +7011,7 @@ typedef $KhatamsCreateCompanionBuilder =
       Value<int?> endedAt,
       Value<int?> finishedAt,
       required int updatedAt,
+      Value<int?> reminderMinutes,
       Value<int> rowid,
     });
 typedef $KhatamsUpdateCompanionBuilder =
@@ -6936,6 +7023,7 @@ typedef $KhatamsUpdateCompanionBuilder =
       Value<int?> endedAt,
       Value<int?> finishedAt,
       Value<int> updatedAt,
+      Value<int?> reminderMinutes,
       Value<int> rowid,
     });
 
@@ -7002,6 +7090,11 @@ class $KhatamsFilterComposer extends Composer<_$UserDatabase, Khatams> {
 
   ColumnFilters<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7073,6 +7166,11 @@ class $KhatamsOrderingComposer extends Composer<_$UserDatabase, Khatams> {
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $KhatamsAnnotationComposer extends Composer<_$UserDatabase, Khatams> {
@@ -7105,6 +7203,11 @@ class $KhatamsAnnotationComposer extends Composer<_$UserDatabase, Khatams> {
 
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
+    builder: (column) => column,
+  );
 
   Expression<T> khatamDaysRefs<T extends Object>(
     Expression<T> Function($KhatamDaysAnnotationComposer a) f,
@@ -7167,6 +7270,7 @@ class $KhatamsTableManager
                 Value<int?> endedAt = const Value.absent(),
                 Value<int?> finishedAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
+                Value<int?> reminderMinutes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => KhatamsCompanion(
                 id: id,
@@ -7176,6 +7280,7 @@ class $KhatamsTableManager
                 endedAt: endedAt,
                 finishedAt: finishedAt,
                 updatedAt: updatedAt,
+                reminderMinutes: reminderMinutes,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7187,6 +7292,7 @@ class $KhatamsTableManager
                 Value<int?> endedAt = const Value.absent(),
                 Value<int?> finishedAt = const Value.absent(),
                 required int updatedAt,
+                Value<int?> reminderMinutes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => KhatamsCompanion.insert(
                 id: id,
@@ -7196,6 +7302,7 @@ class $KhatamsTableManager
                 endedAt: endedAt,
                 finishedAt: finishedAt,
                 updatedAt: updatedAt,
+                reminderMinutes: reminderMinutes,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7846,4 +7953,11 @@ class UserDhikrUsageCountsResult {
   final String? dhikr;
   final int uses;
   UserDhikrUsageCountsResult({this.dhikr, required this.uses});
+}
+
+class KhatamDayTotalsResult {
+  final String dateKey;
+  final int? ayahs;
+  final bool? kept;
+  KhatamDayTotalsResult({required this.dateKey, this.ayahs, this.kept});
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers/khatam.dart';
 import '../providers/reminders.dart';
 import '../reminders/reminder_plan.dart';
 import '../routes.dart';
@@ -62,7 +63,12 @@ class _AppShellState extends ConsumerState<AppShell> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.invalidate(reminderSyncProvider),
+      onResume: () {
+        ref.invalidate(reminderSyncProvider);
+        // Its count is today's, and today may have changed. Home is rebuilt
+        // with it.
+        ref.invalidate(khatamProvider);
+      },
     );
     _reminderTaps = ref
         .read(reminderSchedulerProvider)

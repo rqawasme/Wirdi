@@ -9,22 +9,24 @@ import '../collections/streak_calendar.dart';
 import '../domain/collection_id.dart';
 import '../domain/commitment.dart';
 import '../domain/date_key.dart';
+import '../domain/khatam.dart';
 import '../domain/repositories.dart';
 import '../domain/tracker_stats.dart';
 import 'collections.dart';
 import 'data_providers.dart';
 import 'home.dart';
+import 'khatam.dart';
 import 'streak.dart';
 
 /// What the tracker is showing.
 ///
-/// Two cases, and the sealed type is what makes the screen's switch exhaustive
+/// Three cases, and the sealed type is what makes the screen's switch exhaustive
 /// rather than a nullable id everybody has to remember to check.
 @immutable
 sealed class TrackerScope {
   const TrackerScope();
 
-  /// The collection this scope is about, or null for [EverythingScope].
+  /// The collection this scope is about, or null when it is not about one.
   CollectionId? get id;
 }
 
@@ -67,6 +69,36 @@ final class CollectionScope extends TrackerScope {
   String toString() => 'CollectionScope(${collectionId.canonical})';
 }
 
+/// The khatam: the one under way, and the days of any before it.
+@immutable
+final class KhatamScope extends TrackerScope {
+  const KhatamScope();
+
+  @override
+  CollectionId? get id => null;
+
+  @override
+  bool operator ==(Object other) => other is KhatamScope;
+
+  @override
+  int get hashCode => (KhatamScope).hashCode;
+
+  @override
+  String toString() => 'KhatamScope()';
+}
+
+/// What the tracker shows of the khatam and of nothing else.
+@immutable
+final class KhatamTracking {
+  const KhatamTracking({required this.summary, required this.recent});
+
+  /// Null when none is under way, and only the days are left to show.
+  final KhatamSummary? summary;
+
+  /// The last seven days, today last, days with nothing read included.
+  final List<KhatamDayTotal> recent;
+}
+
 /// One entry of the scope picker.
 @immutable
 final class TrackerScopeOption {
@@ -92,11 +124,15 @@ final class TrackerHistory {
     required this.scope,
     required this.due,
     required this.options,
+    this.khatam,
   });
 
   final TrackerScope scope;
 
   final DueDays due;
+
+  /// Set for [KhatamScope] alone.
+  final KhatamTracking? khatam;
 
   /// Everything the picker can offer, "Everything" first.
   final List<TrackerScopeOption> options;
@@ -216,9 +252,13 @@ trackerHistoryProvider = FutureProvider.family<TrackerHistory, TrackerScope>((
   final List<CollectionListing> listings = await ref.watch(
     collectionListingsProvider.future,
   );
+  final KhatamSummary? khatam = await ref.watch(khatamSummaryProvider.future);
   ref.watch(completionsRevisionProvider);
 
   final Set<CollectionId> everCompleted = await user.completedCollections();
+  final List<KhatamDayTotal> khatamDays = await ref
+      .read(khatamRepositoryProvider)
+      .history();
 
   final DateTime now = ref.watch(clockProvider)();
 
@@ -226,10 +266,16 @@ trackerHistoryProvider = FutureProvider.family<TrackerHistory, TrackerScope>((
     EverythingScope() => (await user.completionDates()).toSet(),
     CollectionScope(:final CollectionId collectionId) =>
       (await user.completionDatesFor(collectionId)).toSet(),
+    KhatamScope() => <String>{
+      for (final KhatamDayTotal d in khatamDays)
+        if (d.goalReached) d.dateKey,
+    },
   };
 
   final Commitment? commitment = switch (scope) {
-    EverythingScope() => null,
+    // The khatam's goal is a least amount and a missed day is owed to nobody,
+    // so it has no due rule either.
+    EverythingScope() || KhatamScope() => null,
     CollectionScope(:final CollectionId collectionId) =>
       commitments[collectionId],
   };
@@ -258,13 +304,33 @@ trackerHistoryProvider = FutureProvider.family<TrackerHistory, TrackerScope>((
   return TrackerHistory(
     scope: scope,
     due: due,
-    options: _options(listings, commitments, everCompleted),
+    options: _options(
+      listings,
+      commitments,
+      everCompleted,
+      hasKhatam: khatam != null || khatamDays.isNotEmpty,
+    ),
+    khatam: scope is KhatamScope
+        ? KhatamTracking(summary: khatam, recent: _recent(khatamDays, now))
+        : null,
   );
 }, name: 'trackerHistory');
 
 String _earlier(String a, String b) => a.compareTo(b) <= 0 ? a : b;
 
-/// What the picker offers: everything, then what is committed, then what has
+List<KhatamDayTotal> _recent(List<KhatamDayTotal> days, DateTime now) {
+  final Map<String, KhatamDayTotal> byKey = <String, KhatamDayTotal>{
+    for (final KhatamDayTotal d in days) d.dateKey: d,
+  };
+  return <KhatamDayTotal>[
+    for (int back = DateTime.daysPerWeek - 1; back >= 0; back--)
+      byKey[dateKeyDaysBefore(now, back)] ??
+          (dateKey: dateKeyDaysBefore(now, back), ayahs: 0, goalReached: false),
+  ];
+}
+
+/// What the picker offers: everything, then the khatam if there is or was one
+/// — above the collections, as on Home — then what is committed, then what has
 /// been done without being committed.
 ///
 /// A collection that no longer exists is not here — its completions still feed
@@ -274,8 +340,9 @@ String _earlier(String a, String b) => a.compareTo(b) <= 0 ? a : b;
 List<TrackerScopeOption> _options(
   List<CollectionListing> listings,
   Map<CollectionId, Commitment> commitments,
-  Set<CollectionId> everCompleted,
-) {
+  Set<CollectionId> everCompleted, {
+  required bool hasKhatam,
+}) {
   final List<TrackerScopeOption> committed = <TrackerScopeOption>[];
   final List<TrackerScopeOption> rest = <TrackerScopeOption>[];
 
@@ -317,6 +384,12 @@ List<TrackerScopeOption> _options(
       label: 'Everything',
       days: null,
     ),
+    if (hasKhatam)
+      const TrackerScopeOption(
+        scope: KhatamScope(),
+        label: 'Khatam',
+        days: null,
+      ),
     ...committed,
     ...rest,
   ];
@@ -340,6 +413,7 @@ final class TrackerView {
     required this.options,
     required this.today,
     required this.lastSeven,
+    this.khatam,
   });
 
   final TrackerScope scope;
@@ -380,10 +454,14 @@ final class TrackerView {
   /// days" means the seven days behind them, not the last calendar week.
   final int lastSeven;
 
+  /// Set for [KhatamScope] alone.
+  final KhatamTracking? khatam;
+
   bool get hasChoice => options.length > 1;
 
-  /// Nothing has ever been completed in this scope.
-  bool get isEmpty => totals.isEmpty;
+  /// Nothing has ever been completed in this scope. A khatam under way has its
+  /// place to show whatever its days have been.
+  bool get isEmpty => totals.isEmpty && khatam?.summary == null;
 
   /// Whether this scope is reckoned against particular days of the week.
   bool get hasDueRule => days != null;
@@ -438,6 +516,7 @@ final Provider<AsyncValue<TrackerView>> trackerViewProvider =
           totals: TrackerTotals.of(value.due),
           due: value.due,
           options: value.options,
+          khatam: value.khatam,
           today: value.due.today,
           lastSeven: <int>[
             for (int i = 0; i < DateTime.daysPerWeek; i++)

@@ -4,3 +4,7 @@
 /// and not a locale's.
 String grouped(int value) =>
     '$value'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (Match _) => ',');
+
+/// `1 ayah`, `6,236 ayahs`.
+String countedAyahs(int count) =>
+    count == 1 ? '1 ayah' : '${grouped(count)} ayahs';

@@ -720,6 +720,23 @@ A day is stored as the stretch it covered, from and to, so going back over an
 ayah does not count it twice, and with the goal it was read under, so a new goal
 does not change what earlier days were. Every tap is written as it lands.
 
+Adding it to Home is what starts it, and removing it from Home ends it, after
+asking. While it is on, Home has a card for it under the greeting, above the
+parts of the day because it belongs to none of them; the card opens the next
+ayah, and a day that reached the goal counts in "two of five finished today". It
+can have a reminder, every day at one time, which stays quiet on a day the goal
+has already been reached.
+
+On the Tracker it is a choice in the picker, with its place, the days the goal
+was reached, and the ayahs read on each of the last seven. Those days count under
+Everything too: `completionDates` is a union of the two. It has no due rule, so a
+day without it is not a miss. The days of a khatam that has ended or been
+finished are kept.
+
+After the last ayah the reader says so and offers to start again. **The dua for
+completing the Quran is not there yet**: its text has to be sourced first, and
+it goes in `_Finished` in `lib/screens/khatam_reader_screen.dart`.
+
 A row is the names, the item count, today's state, and — in brick, in words —
 whether it is on Home and when: "On Home · Evening · Fridays". Tapping it opens
 the collection's page, which is where the actions went, each with its name on

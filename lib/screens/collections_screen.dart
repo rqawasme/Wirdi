@@ -3,16 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/collection_id.dart';
 import '../domain/commitment.dart';
-import '../domain/khatam.dart';
 import '../providers/adhkar.dart';
 import '../providers/collections.dart';
 import '../providers/home.dart';
 import '../providers/khatam.dart';
-import '../providers/reading.dart';
 import '../routes.dart';
 import '../theme/theme.dart';
 import '../widgets/failure_screen.dart';
-import 'khatam_screen.dart' show khatamPercent, khatamPlaceName;
 
 /// What the app contains, as a tile for each kind of thing: the premade
 /// collections, the user's own, the adhkar they wrote, and the khatam.
@@ -114,22 +111,19 @@ class CollectionsScreen extends ConsumerWidget {
 
   /// The place once there is one, and what it is until then.
   Widget _khatamTile(BuildContext context, WidgetRef ref) {
-    final AsyncValue<Khatam?> khatam = ref.watch(khatamProvider);
-    final MushafIndex? index = ref.watch(mushafIndexProvider).value;
-    final Khatam? running = khatam.value;
-    final bool underWay = running != null && index != null;
+    final AsyncValue<KhatamSummary?> khatam = ref.watch(khatamSummaryProvider);
+    final KhatamSummary? running = khatam.value;
 
     return _SectionTile(
       icon: Icons.menu_book_outlined,
       name: 'Khatam',
-      description: underWay
-          ? khatamPlaceName(running, index, ref.watch(surahsProvider).value)
-          : 'Read the whole Quran, a little each day',
-      state: switch (khatam) {
-        AsyncData(value: null) => 'Not started',
-        _ when underWay => '${khatamPercent(running, index)}% read',
-        _ => '',
-      },
+      description: running?.place ?? 'Read the whole Quran, a little each day',
+      state: running != null
+          ? 'On Home · ${running.percent}%'
+          : khatam.hasValue
+          ? 'Not started'
+          : '',
+      onHome: running != null,
       onTap: () => Navigator.pushNamed(context, Routes.khatam),
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,8 @@ import '../player/player_haptics.dart';
 import '../providers/data_providers.dart';
 import '../providers/khatam.dart';
 import '../providers/reading.dart';
+import '../providers/refresh.dart';
+import '../providers/reminders.dart';
 import '../providers/settings.dart';
 import '../providers/streak.dart';
 import '../routes.dart';
@@ -38,6 +42,8 @@ class _KhatamReaderScreenState extends ConsumerState<KhatamReaderScreen> {
   late final AppLifecycleListener _lifecycle;
 
   KhatamReader? _reader;
+  late Khatam _khatam;
+  bool _goalReached = false;
 
   @override
   void initState() {
@@ -60,17 +66,50 @@ class _KhatamReaderScreenState extends ConsumerState<KhatamReaderScreen> {
         .read(khatamRepositoryProvider)
         .active();
     if (khatam == null || !mounted) return null;
-    return _reader = KhatamReader(
+    _khatam = khatam;
+    final KhatamReader reader = KhatamReader(
       khatam: khatam,
       index: index,
       repository: _container.read(khatamRepositoryProvider),
       haptics: _haptics,
       clock: _container.read(clockProvider),
-      // On every write rather than on the way out: the page behind is already
-      // on the screen while this one is leaving it, and has to have the place
-      // this was left at.
-      onSaved: () => _container.invalidate(khatamProvider),
     );
+    _goalReached = reader.day.goalReached;
+    reader.addListener(_onMoved);
+    return _reader = reader;
+  }
+
+  /// Reaching the goal is news outside this screen, and not only once it has
+  /// been left: a reminder set for this evening is not wanted any more, and
+  /// the app may be closed from here.
+  void _onMoved() {
+    final KhatamReader reader = _reader!;
+    if (reader.day.goalReached == _goalReached && !reader.finished) return;
+    _goalReached = reader.day.goalReached;
+    unawaited(_refreshOutside());
+  }
+
+  /// Brings Home, the tracker and the reminders up to where the reading is.
+  Future<void> _refreshOutside() async {
+    await _reader?.flush();
+    refreshAfterKhatamWrite(_container);
+    // Asked for rather than left to be listened to: the shell that listens is
+    // underneath this screen, where listening is paused.
+    _container.read(reminderSyncProvider.future).ignore();
+  }
+
+  /// A new one from the first ayah, with the goal and the reminder this one
+  /// had.
+  Future<void> _startAgain() async {
+    final NavigatorState navigator = Navigator.of(context);
+    // The last ayah has to be on disk first, or this khatam is still the one
+    // under way and there is nothing to start.
+    await _reader!.flush();
+    await _container
+        .read(khatamRepositoryProvider)
+        .start(dailyGoal: _khatam.dailyGoal, reminder: _khatam.reminder);
+    await _refreshOutside();
+    if (mounted) unawaited(navigator.pushReplacementNamed(Routes.khatamReader));
   }
 
   @override
@@ -111,9 +150,17 @@ class _KhatamReaderScreenState extends ConsumerState<KhatamReaderScreen> {
             ),
           );
         }
-        return ListenableBuilder(
-          listenable: reader,
-          builder: (BuildContext context, Widget? _) => _Reader(reader: reader),
+        return PopScope<Object?>(
+          // As it starts to leave rather than once it has: the page behind is
+          // on the screen for the whole of the way out.
+          onPopInvokedWithResult: (bool didPop, Object? _) {
+            if (didPop) unawaited(_refreshOutside());
+          },
+          child: ListenableBuilder(
+            listenable: reader,
+            builder: (BuildContext context, Widget? _) =>
+                _Reader(reader: reader, onStartAgain: _startAgain),
+          ),
         );
       },
     );
@@ -121,13 +168,15 @@ class _KhatamReaderScreenState extends ConsumerState<KhatamReaderScreen> {
 }
 
 class _Reader extends ConsumerWidget {
-  const _Reader({required this.reader});
+  const _Reader({required this.reader, required this.onStartAgain});
 
   /// How near the end of a surah the next one is fetched, so that turning into
   /// it is a tap like any other and not a spinner.
   static const int _fetchAhead = 3;
 
   final KhatamReader reader;
+
+  final Future<void> Function() onStartAgain;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -175,7 +224,7 @@ class _Reader extends ConsumerWidget {
           _TodayLine(reader: reader),
           Expanded(
             child: place == null
-                ? const _Finished()
+                ? _Finished(onStartAgain: onStartAgain)
                 : _AyahArea(
                     // A fresh subtree for each ayah, so a long one left
                     // scrolled to its end does not open the next at the end.
@@ -574,7 +623,7 @@ class _Controls extends StatelessWidget {
               child: reader.finished
                   ? Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: FilledButton(
+                      child: OutlinedButton(
                         onPressed: () => Navigator.maybePop(context),
                         child: const Text('Close'),
                       ),
@@ -594,25 +643,56 @@ class _Controls extends StatelessWidget {
   }
 }
 
-/// Past the last ayah.
+/// Past the last ayah: that it is done, and the way to begin again.
 ///
-/// Plain on purpose. The dua for completing the Quran belongs here, and goes
-/// in when its text has been sourced; until then this says only what is so.
-class _Finished extends StatelessWidget {
-  const _Finished();
+/// The dua for completing the Quran belongs between the two, and goes in when
+/// its text has been sourced. Until then this says only what is so.
+class _Finished extends StatefulWidget {
+  const _Finished({required this.onStartAgain});
+
+  final Future<void> Function() onStartAgain;
+
+  @override
+  State<_Finished> createState() => _FinishedState();
+}
+
+class _FinishedState extends State<_Finished> {
+  bool _starting = false;
+
+  Future<void> _start() async {
+    setState(() => _starting = true);
+    try {
+      await widget.onStartAgain();
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final WirdiTypography type = Theme.of(
-      context,
-    ).extension<WirdiTypography>()!;
+    final ThemeData theme = Theme.of(context);
+    final WirdiTypography type = theme.extension<WirdiTypography>()!;
     return Center(
       child: SingleChildScrollView(
         padding: WirdiMetrics.readingColumn,
-        child: Text(
-          'You have read the whole Quran.',
-          textAlign: TextAlign.center,
-          style: type.completionLine,
+        child: Column(
+          children: <Widget>[
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                'You have read the whole Quran.',
+                textAlign: TextAlign.center,
+                style: type.completionLine,
+              ),
+            ),
+            const SizedBox(height: WirdiMetrics.space6),
+            FilledButton(
+              // Once: a second tap would find the new one under way and open
+              // the reader twice.
+              onPressed: _starting ? null : () => unawaited(_start()),
+              child: const Text('Start again from Al-Fatihah'),
+            ),
+          ],
         ),
       ),
     );

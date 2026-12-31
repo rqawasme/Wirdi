@@ -160,6 +160,9 @@ CREATE TABLE settings (
 -- of the mushaf, so 0 is a khatam not yet begun and the ayah to read next is
 -- the one at that index.
 --
+-- reminder_minutes is minutes after local midnight, or null for no reminder,
+-- the way a commitment's is.
+--
 -- ended_at is set by taking it off, finished_at by reading the last ayah.
 CREATE TABLE khatams (
     id          TEXT    NOT NULL PRIMARY KEY,
@@ -168,7 +171,8 @@ CREATE TABLE khatams (
     started_at  INTEGER NOT NULL,
     ended_at    INTEGER,
     finished_at INTEGER,
-    updated_at  INTEGER NOT NULL
+    updated_at  INTEGER NOT NULL,
+    reminder_minutes INTEGER
 ) AS KhatamRow;
 
 -- One day's reading in a khatam, as the stretch it covered: ayahs_read when
@@ -395,13 +399,23 @@ completionExists:
     ) AS v;
 
 -- date_key is YYYY-MM-DD, so lexicographic bounds are chronological bounds.
+--
+-- A day a khatam's goal was reached is a day kept, the same as one a collection
+-- was finished on. UNION rather than UNION ALL: a day that was both is one day.
 completionDatesBetween:
-    SELECT DISTINCT date_key FROM completions
+    SELECT date_key FROM completions
     WHERE date_key >= :from AND date_key <= :to
+    UNION
+    SELECT date_key FROM khatam_days
+    WHERE to_ayah - from_ayah >= goal
+        AND date_key >= :from AND date_key <= :to
     ORDER BY date_key;
 
 completionDatesDescending:
-    SELECT DISTINCT date_key FROM completions ORDER BY date_key DESC;
+    SELECT date_key FROM completions
+    UNION
+    SELECT date_key FROM khatam_days WHERE to_ayah - from_ayah >= goal
+    ORDER BY date_key DESC;
 
 -- The same window as completionDatesBetween, for one collection: what the
 -- home card's week strip is drawn from. No DISTINCT — idx_completions_ref_date
@@ -533,11 +547,17 @@ activeKhatam:
     ORDER BY started_at DESC LIMIT 1;
 
 insertKhatam:
-    INSERT INTO khatams (id, daily_goal, ayahs_read, started_at, updated_at)
-    VALUES (:id, :dailyGoal, 0, :now, :now);
+    INSERT INTO khatams
+        (id, daily_goal, ayahs_read, started_at, updated_at, reminder_minutes)
+    VALUES (:id, :dailyGoal, 0, :now, :now, :reminderMinutes);
 
 updateKhatamGoal:
     UPDATE khatams SET daily_goal = :dailyGoal, updated_at = :updatedAt
+    WHERE id = :id;
+
+updateKhatamReminder:
+    UPDATE khatams
+    SET reminder_minutes = :reminderMinutes, updated_at = :updatedAt
     WHERE id = :id;
 
 updateKhatamPlace:
@@ -553,6 +573,16 @@ endKhatam:
 khatamDay:
     SELECT * FROM khatam_days
     WHERE khatam_id = :khatam AND date_key = :dateKey;
+
+-- Every day anything was read, over every khatam there has been. A day can be
+-- in two of them, when one was ended and the next begun on it.
+khatamDayTotals:
+    SELECT date_key,
+           SUM(to_ayah - from_ayah) AS ayahs,
+           MAX(to_ayah - from_ayah >= goal) AS kept
+    FROM khatam_days
+    WHERE to_ayah > from_ayah
+    GROUP BY date_key ORDER BY date_key;
 
 upsertKhatamDay:
     INSERT INTO khatam_days

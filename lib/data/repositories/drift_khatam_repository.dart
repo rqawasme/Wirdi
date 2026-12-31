@@ -1,5 +1,6 @@
 import 'package:uuid/uuid.dart';
 
+import '../../domain/commitment.dart';
 import '../../domain/date_key.dart';
 import '../../domain/khatam.dart';
 import '../../domain/repositories.dart';
@@ -31,6 +32,7 @@ class DriftKhatamRepository implements KhatamRepository {
       id: row.id,
       dailyGoal: row.dailyGoal,
       ayahsRead: row.ayahsRead,
+      reminder: ReminderTime.tryFromMinutes(row.reminderMinutes),
       today: day == null
           ? null
           : KhatamDay(
@@ -43,7 +45,7 @@ class DriftKhatamRepository implements KhatamRepository {
   }
 
   @override
-  Future<Khatam> start({required int dailyGoal}) {
+  Future<Khatam> start({required int dailyGoal, ReminderTime? reminder}) {
     _checkGoal(dailyGoal);
     return _user.transaction(() async {
       final Khatam? running = await active();
@@ -51,8 +53,18 @@ class DriftKhatamRepository implements KhatamRepository {
 
       final String id = _uuid.v4();
       final int now = toEpochMs(_now());
-      await _user.insertKhatam(id: id, dailyGoal: dailyGoal, now: now);
-      return Khatam(id: id, dailyGoal: dailyGoal, ayahsRead: 0);
+      await _user.insertKhatam(
+        id: id,
+        dailyGoal: dailyGoal,
+        now: now,
+        reminderMinutes: reminder?.minutes,
+      );
+      return Khatam(
+        id: id,
+        dailyGoal: dailyGoal,
+        ayahsRead: 0,
+        reminder: reminder,
+      );
     });
   }
 
@@ -73,6 +85,30 @@ class DriftKhatamRepository implements KhatamRepository {
         updatedAt: toEpochMs(now),
       );
     });
+  }
+
+  @override
+  Future<void> setReminder(String id, ReminderTime? reminder) async {
+    await _user.updateKhatamReminder(
+      id: id,
+      reminderMinutes: reminder?.minutes,
+      updatedAt: toEpochMs(_now()),
+    );
+  }
+
+  @override
+  Future<List<KhatamDayTotal>> history() async {
+    final List<KhatamDayTotalsResult> rows = await _user
+        .khatamDayTotals()
+        .get();
+    return <KhatamDayTotal>[
+      for (final KhatamDayTotalsResult row in rows)
+        (
+          dateKey: row.dateKey,
+          ayahs: row.ayahs ?? 0,
+          goalReached: row.kept ?? false,
+        ),
+    ];
   }
 
   @override

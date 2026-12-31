@@ -224,4 +224,36 @@ void main() {
       );
     });
   });
+
+  group('the khatam', () {
+    List<PlannedReminder> planned({required bool doneToday}) => planReminders(
+      commitments: <Commitment>[
+        commitment(morning, reminder: const ReminderTime(6, 0)),
+      ],
+      collections: collections,
+      completedToday: const <CollectionId>{},
+      khatam: (time: const ReminderTime(6, 0), doneToday: doneToday),
+      now: wednesday,
+      days: 2,
+    );
+
+    test('is reminded of every day, ahead of a wird at the same minute', () {
+      expect(
+        planned(doneToday: false).map((PlannedReminder r) => r.title),
+        <String>[
+          khatamReminderTitle,
+          'Time for PLACEHOLDER morning',
+          khatamReminderTitle,
+          'Time for PLACEHOLDER morning',
+        ],
+      );
+    });
+
+    test('is not reminded of today once the goal is reached', () {
+      final Iterable<PlannedReminder> khatam = planned(
+        doneToday: true,
+      ).where((PlannedReminder r) => r.collectionId == null);
+      expect(khatam.single.at, DateTime(2026, 9, 3, 6));
+    });
+  });
 }

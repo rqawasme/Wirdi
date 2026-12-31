@@ -1,21 +1,25 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../domain/content.dart';
+import '../domain/commitment.dart';
 import '../domain/khatam.dart';
 import '../domain/repositories.dart';
 import '../providers/data_providers.dart';
 import '../providers/khatam.dart';
-import '../providers/reading.dart';
+import '../providers/refresh.dart';
+import '../providers/reminders.dart';
+import '../providers/settings.dart';
+import '../reminders/reminder_scheduler.dart';
 import '../routes.dart';
 import '../theme/theme.dart';
 import '../widgets/ayah_block.dart';
 import '../widgets/failure_screen.dart';
 import '../widgets/grouped_number.dart';
+import '../widgets/khatam_place_card.dart';
+import '../widgets/reminder_picker.dart';
 import '../widgets/voussoir_stripe.dart';
 
 /// The khatam's own page: starting one, and once it is under way, going on
@@ -28,22 +32,7 @@ class KhatamScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<(Khatam?, MushafIndex)> loaded = switch ((
-      ref.watch(khatamProvider),
-      ref.watch(mushafIndexProvider),
-    )) {
-      (AsyncError(:final Object error, :final StackTrace stackTrace), _) ||
-      (
-        _,
-        AsyncError(:final Object error, :final StackTrace stackTrace),
-      ) => AsyncError<(Khatam?, MushafIndex)>(error, stackTrace),
-      (
-        AsyncValue<Khatam?>(hasValue: true, value: final Khatam? khatam),
-        AsyncValue<MushafIndex>(value: final MushafIndex index?),
-      ) =>
-        AsyncData<(Khatam?, MushafIndex)>((khatam, index)),
-      _ => const AsyncLoading<(Khatam?, MushafIndex)>(),
-    };
+    final AsyncValue<KhatamSummary?> khatam = ref.watch(khatamSummaryProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -53,16 +42,18 @@ class KhatamScreen extends ConsumerWidget {
           child: VoussoirStripe.rule(),
         ),
       ),
-      body: switch (loaded) {
+      body: switch (khatam) {
         AsyncError(:final Object error, :final StackTrace stackTrace) =>
           FailureScreen(
             title: 'Could not read your khatam',
             error: error,
             stackTrace: stackTrace,
           ),
-        AsyncData(value: (null, _)) => const _NotStarted(),
-        AsyncData(value: (final Khatam khatam, final MushafIndex index)) =>
-          _UnderWay(khatam: khatam, index: index),
+        // By whether there is a value rather than by AsyncData, so the page
+        // stays put while it is read again after a change to it.
+        AsyncValue<KhatamSummary?>(value: final KhatamSummary summary?) =>
+          _UnderWay(khatam: summary),
+        AsyncValue<KhatamSummary?>(hasValue: true) => const _NotStarted(),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );
@@ -89,14 +80,17 @@ class _NotStarted extends ConsumerStatefulWidget {
 
 class _NotStartedState extends ConsumerState<_NotStarted> {
   int? _goal = Khatam.defaultDailyGoal;
+  ReminderTime? _reminder;
   bool _starting = false;
 
   Future<void> _start(int goal) async {
     setState(() => _starting = true);
     final ProviderContainer container = ProviderScope.containerOf(context);
     try {
-      await container.read(khatamRepositoryProvider).start(dailyGoal: goal);
-      container.invalidate(khatamProvider);
+      await container
+          .read(khatamRepositoryProvider)
+          .start(dailyGoal: goal, reminder: _reminder);
+      refreshAfterKhatamWrite(container);
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -132,13 +126,19 @@ class _NotStartedState extends ConsumerState<_NotStarted> {
           initial: Khatam.defaultDailyGoal,
           onChanged: (int? value) => setState(() => _goal = value),
         ),
-        const SizedBox(height: WirdiMetrics.space6),
+        const SizedBox(height: WirdiMetrics.space4),
+        const Divider(height: WirdiMetrics.hairline),
+        _ReminderRow(
+          reminder: _reminder,
+          onChanged: (ReminderTime? time) => setState(() => _reminder = time),
+        ),
+        const SizedBox(height: WirdiMetrics.space4),
         FilledButton.icon(
           onPressed: goal == null || _starting
               ? null
               : () => unawaited(_start(goal)),
-          icon: const Icon(Icons.play_arrow),
-          label: const Text('Start khatam'),
+          icon: const Icon(Icons.home_outlined),
+          label: const Text('Add to Home'),
         ),
       ],
     );
@@ -146,11 +146,18 @@ class _NotStartedState extends ConsumerState<_NotStarted> {
 }
 
 /// While one is under way: the place, the way back into it, and the goal.
-class _UnderWay extends ConsumerWidget {
-  const _UnderWay({required this.khatam, required this.index});
+class _UnderWay extends StatelessWidget {
+  const _UnderWay({required this.khatam});
 
-  final Khatam khatam;
-  final MushafIndex index;
+  final KhatamSummary khatam;
+
+  Future<void> _setReminder(BuildContext context, ReminderTime? time) async {
+    final ProviderContainer container = ProviderScope.containerOf(context);
+    await container
+        .read(khatamRepositoryProvider)
+        .setReminder(khatam.khatam.id, time);
+    refreshAfterKhatamWrite(container);
+  }
 
   Future<void> _changeGoal(BuildContext context) async {
     final ProviderContainer container = ProviderScope.containerOf(context);
@@ -162,8 +169,8 @@ class _UnderWay extends ConsumerWidget {
     if (goal == null || goal == khatam.dailyGoal) return;
     await container
         .read(khatamRepositoryProvider)
-        .setDailyGoal(khatam.id, goal);
-    container.invalidate(khatamProvider);
+        .setDailyGoal(khatam.khatam.id, goal);
+    refreshAfterKhatamWrite(container);
   }
 
   Future<void> _end(BuildContext context) async {
@@ -174,7 +181,7 @@ class _UnderWay extends ConsumerWidget {
         title: const Text('End your khatam?'),
         content: Text(
           'You have read ${grouped(khatam.ayahsRead)} of '
-          '${grouped(index.length)} ayahs. The next khatam starts from '
+          '${countedAyahs(khatam.total)}. The next khatam starts from '
           'Al-Fatihah.',
         ),
         actions: <Widget>[
@@ -191,64 +198,18 @@ class _UnderWay extends ConsumerWidget {
     );
     if (confirmed != true) return;
     final KhatamRepository khatams = container.read(khatamRepositoryProvider);
-    await khatams.end(khatam.id);
-    container.invalidate(khatamProvider);
+    await khatams.end(khatam.khatam.id);
+    refreshAfterKhatamWrite(container);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final TextStyle? quiet = theme.textTheme.bodySmall?.copyWith(
-      color: scheme.onSurfaceVariant,
-    );
 
     return ListView(
       padding: _pagePadding(context),
       children: <Widget>[
-        _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.all(WirdiMetrics.space4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text('Your place', style: quiet),
-                    const SizedBox(height: WirdiMetrics.space1),
-                    Text(
-                      khatamPlaceName(
-                        khatam,
-                        index,
-                        ref.watch(surahsProvider).value,
-                      ),
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: WirdiMetrics.space3),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: WirdiMetrics.space3,
-                      children: <Widget>[
-                        Text(
-                          '${grouped(khatam.ayahsRead)} of '
-                          '${grouped(index.length)} ayahs',
-                          style: quiet,
-                        ),
-                        Text('${khatamPercent(khatam, index)}%', style: quiet),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              ExcludeSemantics(
-                child: VoussoirStripe.progress(
-                  value: khatam.ayahsRead / index.length,
-                ),
-              ),
-            ],
-          ),
-        ),
+        KhatamPlaceCard(khatam: khatam),
         const SizedBox(height: WirdiMetrics.space4),
         FilledButton.icon(
           onPressed: () => Navigator.pushNamed(context, Routes.khatamReader),
@@ -262,45 +223,125 @@ class _UnderWay extends ConsumerWidget {
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Daily goal'),
-          subtitle: Text('At least ${_ayahs(khatam.dailyGoal)}'),
+          subtitle: Text('At least ${countedAyahs(khatam.dailyGoal)}'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => unawaited(_changeGoal(context)),
         ),
         const Divider(height: WirdiMetrics.hairline),
+        _ReminderRow(
+          reminder: khatam.khatam.reminder,
+          onChanged: (ReminderTime? time) =>
+              unawaited(_setReminder(context, time)),
+        ),
+        const Divider(height: WirdiMetrics.hairline),
         const SizedBox(height: WirdiMetrics.space6),
-        OutlinedButton(
+        OutlinedButton.icon(
           onPressed: () => unawaited(_end(context)),
-          child: const Text('End khatam'),
+          icon: const Icon(Icons.home_outlined),
+          label: const Text('Remove from Home'),
         ),
         const SizedBox(height: WirdiMetrics.space2),
         Text(
-          'The next one starts from Al-Fatihah.',
+          'This ends the khatam. The next one starts from Al-Fatihah.',
           textAlign: TextAlign.center,
-          style: quiet,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
   }
 }
 
-/// `Al-Baqarah 2:163`, the ayah to read next.
-String khatamPlaceName(Khatam khatam, MushafIndex index, List<Surah>? surahs) {
-  // Clamped for the moment between the last ayah being read and the khatam
-  // being read back as over.
-  final MushafEntry next =
-      index.entries[math.min(khatam.ayahsRead, index.length - 1)];
-  final String? name = surahs
-      ?.where((Surah s) => s.number == next.surah)
-      .firstOrNull
-      ?.nameTransliterated;
-  return '${name ?? 'Surah'} ${next.surah}:${next.ayah}';
+/// The reminder as a row that opens its sheet: the time, or that there is none.
+class _ReminderRow extends ConsumerWidget {
+  const _ReminderRow({required this.reminder, required this.onChanged});
+
+  final ReminderTime? reminder;
+  final ValueChanged<ReminderTime?> onChanged;
+
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    // A record around the answer, so that "no reminder" and "closed without
+    // answering" are not both null.
+    final ({ReminderTime? time})? chosen =
+        await showModalBottomSheet<({ReminderTime? time})>(
+          context: context,
+          isScrollControlled: true,
+          builder: (BuildContext _) => _ReminderSheet(
+            current: reminder,
+            reminders: ref.read(reminderSchedulerProvider),
+            remindersEnabled:
+                ref.read(settingsProvider).value?.remindersEnabled ?? true,
+          ),
+        );
+    if (chosen == null || chosen.time == reminder) return;
+    onChanged(chosen.time);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Reminder'),
+      subtitle: Text(switch (reminder) {
+        null => 'None',
+        final ReminderTime time =>
+          'Every day at ${formatReminderTime(context, time)}',
+      }),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => unawaited(_open(context, ref)),
+    );
+  }
 }
 
-/// Rounded down, so nothing short of the last ayah says 100.
-int khatamPercent(Khatam khatam, MushafIndex index) =>
-    khatam.ayahsRead * 100 ~/ index.length;
+class _ReminderSheet extends StatefulWidget {
+  const _ReminderSheet({
+    required this.current,
+    required this.reminders,
+    required this.remindersEnabled,
+  });
 
-String _ayahs(int count) => count == 1 ? '1 ayah' : '${grouped(count)} ayahs';
+  final ReminderTime? current;
+  final ReminderScheduler reminders;
+  final bool remindersEnabled;
+
+  @override
+  State<_ReminderSheet> createState() => _ReminderSheetState();
+}
+
+class _ReminderSheetState extends State<_ReminderSheet> {
+  late ReminderTime? _reminder = widget.current;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            ReminderPicker(
+              reminder: _reminder,
+              days: 'Every day, until the goal is reached',
+              suggested: const ReminderTime(9, 0),
+              reminders: widget.reminders,
+              remindersEnabled: widget.remindersEnabled,
+              onChanged: (ReminderTime? time) =>
+                  setState(() => _reminder = time),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(WirdiMetrics.space4),
+              child: FilledButton(
+                onPressed: () => Navigator.pop(context, (time: _reminder)),
+                child: const Text('Save'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _GoalNote extends StatelessWidget {
   const _GoalNote();

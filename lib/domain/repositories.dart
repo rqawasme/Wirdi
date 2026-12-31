@@ -197,7 +197,8 @@ abstract class UserRepository {
   Future<bool> isCompletedToday(CollectionId id);
 
   /// Distinct `YYYY-MM-DD` local days on which anything was completed,
-  /// ascending. [from] and [to] are inclusive.
+  /// ascending: a collection finished, or a khatam's goal for the day reached.
+  /// [from] and [to] are inclusive.
   ///
   /// Spans every collection, including ones since deleted: their completions
   /// are kept deliberately, so a `collection_ref` here may not resolve.
@@ -234,7 +235,8 @@ abstract class UserRepository {
   /// list rather than trusting this to name only live rows.
   Future<Set<CollectionId>> completedCollections();
 
-  /// Consecutive days up to today on which anything was completed.
+  /// Consecutive days up to today on which anything was completed, counted as
+  /// [completionDates] counts it.
   ///
   /// A day with no completion yet does not break the streak until it is over,
   /// so this counts back from yesterday when today is still empty.
@@ -297,11 +299,18 @@ abstract class KhatamRepository {
   /// There is one at a time. With one already running this hands that one back
   /// and changes nothing: starting over it would lose the reader's place, and
   /// that is [end]'s to do, after asking.
-  Future<Khatam> start({required int dailyGoal});
+  Future<Khatam> start({required int dailyGoal, ReminderTime? reminder});
 
   /// Changes the least to read in a day, from today on. Days already past keep
   /// the goal they had.
   Future<void> setDailyGoal(String id, int dailyGoal);
+
+  /// Sets when to be reminded each day, or null not to be.
+  Future<void> setReminder(String id, ReminderTime? reminder);
+
+  /// Every day anything was read, oldest first: over all khatams, the ended
+  /// and the finished included.
+  Future<List<KhatamDayTotal>> history();
 
   /// Writes the reader's place, and the day's reading with it.
   ///

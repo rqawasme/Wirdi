@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'commitment.dart' show ReminderTime;
+
 /// A reading of the whole Quran, from Al-Fatihah to An-Nas, a little each day.
 ///
 /// Not a collection. A collection is done in a sitting and comes round again;
@@ -12,6 +14,7 @@ final class Khatam {
     required this.id,
     required this.dailyGoal,
     required this.ayahsRead,
+    this.reminder,
     this.today,
   });
 
@@ -27,6 +30,9 @@ final class Khatam {
   /// How many ayahs are behind the reader, which is also the index in the
   /// mushaf of the one to read next.
   final int ayahsRead;
+
+  /// When to be reminded each day, or null for no reminder.
+  final ReminderTime? reminder;
 
   /// What has been read today, or null when nothing has.
   final KhatamDay? today;
@@ -65,6 +71,9 @@ final class KhatamDay {
   KhatamDay movedTo(int place) =>
       KhatamDay(dateKey: dateKey, from: from, to: place, goal: goal);
 }
+
+/// How much was read on a day, over whichever khatams it was read in.
+typedef KhatamDayTotal = ({String dateKey, int ayahs, bool goalReached});
 
 /// One ayah's place in the mushaf's divisions.
 typedef MushafEntry = ({int surah, int ayah, int juz, int hizb});

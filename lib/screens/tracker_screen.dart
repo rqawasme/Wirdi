@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../domain/tracker_stats.dart';
+import '../providers/khatam.dart';
 import '../providers/settings.dart';
 import '../providers/streak.dart';
 import '../providers/tracker.dart';
 import '../theme/theme.dart';
+import '../widgets/ayahs_each_day.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/failure_screen.dart';
+import '../widgets/khatam_place_card.dart';
 import '../widgets/streak_panel.dart';
 import '../widgets/tracker_chart.dart';
 import '../widgets/tracker_scope_picker.dart';
@@ -29,6 +32,9 @@ import '../widgets/weekday_name.dart';
 /// "Everything" asks whether the habit is going at all: a day counts if
 /// anything was completed on it. It has no due rule, so it cannot miss — the
 /// app was never owed a day.
+///
+/// The khatam has a scope of its own, with its place and the ayahs read each
+/// day. A day counts for it once that day's goal was reached.
 ///
 /// A collection is reckoned against the days it actually comes round on. That
 /// is the whole reason this screen exists in more than its old form: the
@@ -125,13 +131,25 @@ class _Body extends ConsumerWidget {
               // One empty state for the whole screen, rather than an empty
               // grid over a flat line over seven empty bars: three of them
               // read as three things broken.
-              body: view.scope is EverythingScope
-                  ? 'Finish a collection and the days will start showing up '
-                        'here.'
-                  : 'Finish this one and the days will start showing up here.',
+              body: switch (view.scope) {
+                EverythingScope() =>
+                  'Finish a collection and the days will start showing up '
+                      'here.',
+                CollectionScope() =>
+                  'Finish this one and the days will start showing up here.',
+                KhatamScope() =>
+                  'Days you reach your goal will start showing up here.',
+              },
             ),
           )
         else ...<Widget>[
+          if (view.khatam?.summary case final KhatamSummary khatam)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: WirdiMetrics.space4,
+              ),
+              child: KhatamPlaceCard(khatam: khatam),
+            ),
           StreakPanel(
             streak: view.streak,
             streakUnit: _streakUnit(context, view),
@@ -143,21 +161,29 @@ class _Body extends ConsumerWidget {
                 ref.read(browsedMonthProvider.notifier).step(months),
             canGoForward: view.canGoForward,
           ),
-          _SectionHeader(_chartTitle),
-          TrackerChart(
-            weeks: view.weeks,
-            maxPerWeek: _maxPerWeek,
-            caption: _chartCaption,
-          ),
-          const SizedBox(height: WirdiMetrics.space5),
-          _SectionHeader('Your week'),
-          WeekdayBars(
-            tallies: view.weekdays,
-            firstWeekday: ref.watch(firstWeekdayProvider),
-            caption: _barsCaption(context),
-          ),
-          const SizedBox(height: WirdiMetrics.space5),
-          _Footer(view: view),
+          // How much was read each day in place of the weeks and the weekdays:
+          // a khatam has an amount to show, which a collection does not.
+          if (view.khatam case final KhatamTracking khatam) ...<Widget>[
+            const _SectionHeader('Ayahs each day'),
+            AyahsEachDay(days: khatam.recent),
+            const SizedBox(height: WirdiMetrics.space5),
+          ] else ...<Widget>[
+            _SectionHeader(_chartTitle),
+            TrackerChart(
+              weeks: view.weeks,
+              maxPerWeek: _maxPerWeek,
+              caption: _chartCaption,
+            ),
+            const SizedBox(height: WirdiMetrics.space5),
+            _SectionHeader('Your week'),
+            WeekdayBars(
+              tallies: view.weekdays,
+              firstWeekday: ref.watch(firstWeekdayProvider),
+              caption: _barsCaption(context),
+            ),
+            const SizedBox(height: WirdiMetrics.space5),
+          ],
+          if (!view.totals.isEmpty) _Footer(view: view),
         ],
       ],
     );
@@ -234,6 +260,17 @@ class _Body extends ConsumerWidget {
   }
 
   String _note(TrackerView view) {
+    if (view.khatam != null) {
+      if (view.totals.isEmpty) {
+        return 'Days you reach your goal are marked here.';
+      }
+      if (view.streak > 0) {
+        return view.lastSeven == DateTime.daysPerWeek
+            ? 'You reached your goal on every one of the last seven days.'
+            : 'You reached your goal on ${view.lastSeven} of the last seven '
+                  'days.';
+      }
+    }
     if (view.streak == 0) {
       // A run that has ended is stated by the count above. This is the half
       // that opens rather than closes, and it never mentions what ended.
