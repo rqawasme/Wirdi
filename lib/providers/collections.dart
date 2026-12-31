@@ -92,48 +92,6 @@ final FutureProvider<List<CollectionListing>> collectionListingsProvider =
       return listings;
     }, name: 'collectionListings');
 
-/// The two halves of the Collections tab.
-///
-/// Two, because there are two kinds of thing in it: what the app ships, which
-/// can be read, recited and copied, and what the user made, which can also be
-/// changed. They were three stacked lists once — the user's collections, the
-/// user's adhkar, and the built-ins — and a scroll down one list to find which
-/// of the three you were in.
-enum CollectionShelf {
-  library('Library'),
-  yours('Yours');
-
-  const CollectionShelf(this.label);
-
-  final String label;
-}
-
-/// Which shelf the Collections tab is showing, or null while nobody has
-/// chosen one.
-///
-/// Null is not Library. Until a shelf has been picked the screen decides from
-/// what there is — Yours, once the user has made something of their own, since
-/// what somebody made is what they come back for — and a provider cannot see
-/// that without reading the list itself.
-///
-/// A provider rather than the screen's own state so that the flows which make
-/// a collection can turn the tab to Yours on their way out: a copy made from
-/// the Library is not on the Library shelf, and coming back from the editor to
-/// a list that does not show it reads as the copy having gone nowhere.
-final class CollectionShelfController extends Notifier<CollectionShelf?> {
-  @override
-  CollectionShelf? build() => null;
-
-  void select(CollectionShelf shelf) => state = shelf;
-}
-
-final NotifierProvider<CollectionShelfController, CollectionShelf?>
-collectionShelfProvider =
-    NotifierProvider<CollectionShelfController, CollectionShelf?>(
-      CollectionShelfController.new,
-      name: 'collectionShelf',
-    );
-
 /// The step the player would pick [CollectionId] up at, or null when it would
 /// start from the top.
 ///

@@ -15,10 +15,12 @@ import 'screens/pickers/dhikr_picker_screen.dart';
 import 'screens/pickers/from_collection_picker_screen.dart';
 import 'screens/pickers/surah_picker_screen.dart';
 import 'screens/pickers/user_dhikr_picker_screen.dart';
+import 'screens/premade_collections_screen.dart';
 import 'screens/reading_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/surah_list_screen.dart';
 import 'screens/wird_player_screen.dart';
+import 'screens/your_collections_screen.dart';
 
 /// The app's route names.
 ///
@@ -39,21 +41,26 @@ abstract final class Routes {
 
   static const String player = '/player';
 
+  /// The two lists of collections, each behind its own tile on the Collections
+  /// tab: the ones the app ships, and the ones the user made.
+  static const String premadeCollections = '/collections/premade';
+  static const String yourCollections = '/collections/yours';
+
   /// A collection's own page: what is in it, and what can be done with it.
   /// Built-in or the user's own — this is the screen a row in the collections
   /// list opens, and the player is its Recite button.
   static const String collectionContents = '/collection/contents';
 
   /// The parts of a work recited in parts, such as Dala'il al-Khayrat, which
-  /// the Library lists as one row.
+  /// the premade collections list as one row.
   static const String collectionSeries = '/collection/series';
 
   /// Editing one of the user's own collections.
   static const String collectionEdit = '/collection/edit';
 
   /// The adhkar the user wrote: all of them, with what holds each, and the way
-  /// to write another. Reached from the collections list, which is the tab
-  /// about what the app contains.
+  /// to write another. Reached from its tile on the Collections tab, which is
+  /// the one about what the app contains.
   static const String adhkar = '/adhkar';
 
   /// Writing one, or editing one already written.
@@ -171,6 +178,18 @@ abstract final class WirdiRouter {
           settings,
           (BuildContext _) =>
               WirdPlayerScreen(collectionId: arguments.collectionId),
+        );
+
+      case Routes.premadeCollections:
+        return _page(
+          settings,
+          (BuildContext _) => const PremadeCollectionsScreen(),
+        );
+
+      case Routes.yourCollections:
+        return _page(
+          settings,
+          (BuildContext _) => const YourCollectionsScreen(),
         );
 
       case Routes.collectionContents:

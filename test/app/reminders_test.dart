@@ -85,6 +85,8 @@ void main() {
     Future<void> openSheet(WidgetTester tester) async {
       await tester.tap(find.text('Collections'));
       await settle(tester);
+      await tester.tap(find.text('Premade collections'));
+      await settle(tester);
       await tester.tap(find.text('PLACEHOLDER collection 1 english'));
       await settle(tester);
       final Finder add = find.widgetWithText(OutlinedButton, 'Add to Home');

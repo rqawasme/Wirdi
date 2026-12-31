@@ -20,10 +20,9 @@ import '../widgets/voussoir_stripe.dart';
 /// The adhkar the user wrote: all of them, what holds each, and the way to
 /// write another.
 ///
-/// Reached from the collections list rather than from a tab of its own. The
-/// Collections tab is the one about what the app contains, and a shelf of your
-/// own adhkar belongs in that list — four tabs is the ceiling, and this is not
-/// a place anybody spends a morning.
+/// Reached from its tile on the Collections tab rather than from a tab of its
+/// own. That tab is the one about what the app contains, four tabs is the
+/// ceiling, and this is not a place anybody spends a morning.
 ///
 /// A dhikr is edited and deleted from here and nowhere else. A collection names
 /// its adhkar; it does not own them, and offering "delete this dhikr" from

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -152,14 +154,18 @@ Future<void> newCollection(BuildContext context, WidgetRef ref) async {
         .create(form.name, description: form.description);
   });
 
-  if (!context.mounted) return;
-  await _openCreated(context, ref, created);
+  if (created case final UserCollectionId id when context.mounted) {
+    await editCollection(context, id);
+  }
 }
 
 /// Copies [source] into a collection of the user's own, and opens it.
 ///
 /// The copy lands in the editor rather than in the list: somebody who asked
-/// for a copy they can edit asked to edit it.
+/// for a copy they can edit asked to edit it. Behind the editor is Your
+/// collections, in place of the premade pages the copy was made from: the copy
+/// is not on those, and coming back to a list that does not show it reads as
+/// the copy having gone nowhere.
 Future<void> duplicateCollectionFlow(
   BuildContext context,
   WidgetRef ref, {
@@ -181,20 +187,19 @@ Future<void> duplicateCollectionFlow(
         .duplicate(source, name: form.name, description: form.description);
   });
 
-  if (!context.mounted) return;
-  await _openCreated(context, ref, created);
-}
-
-/// Turns the Collections tab to Yours, where [created] now is, and opens it in
-/// the editor.
-Future<void> _openCreated(
-  BuildContext context,
-  WidgetRef ref,
-  UserCollectionId? created,
-) async {
-  if (created == null) return;
-  ref.read(collectionShelfProvider.notifier).select(CollectionShelf.yours);
-  await editCollection(context, created);
+  if (created case final UserCollectionId id when context.mounted) {
+    final NavigatorState navigator = Navigator.of(context);
+    unawaited(
+      navigator.pushNamedAndRemoveUntil(
+        Routes.yourCollections,
+        (Route<dynamic> route) => route.isFirst,
+      ),
+    );
+    await navigator.pushNamed(
+      Routes.collectionEdit,
+      arguments: CollectionEditArguments(collectionId: id),
+    );
+  }
 }
 
 /// Runs an edit, refreshing what it touched and saying what went wrong.

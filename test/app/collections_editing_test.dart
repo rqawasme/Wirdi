@@ -65,6 +65,12 @@ void main() {
     await settle(tester);
   }
 
+  /// Opens one of the Collections tab's tiles.
+  Future<void> openTile(WidgetTester tester, String name) async {
+    await tester.tap(find.text(name));
+    await settle(tester);
+  }
+
   group('the streak', () {
     /// Completes something today and yesterday, so the tracker has a history
     /// to draw. With none it says so instead — see the test below.
@@ -132,6 +138,7 @@ void main() {
       // And the wirds are still where they were.
       await tester.tap(find.text('Collections'));
       await settle(tester);
+      await openTile(tester, 'Premade collections');
       expect(find.text('PLACEHOLDER collection 1 english'), findsOneWidget);
     });
 
@@ -164,8 +171,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpApp(tester);
-      await tester.tap(find.text('Yours'));
-      await settle(tester);
+      await openTile(tester, 'Your collections');
 
       expect(find.text('Nothing of your own yet'), findsOneWidget);
       expect(find.byType(EmptyState), findsOneWidget);
@@ -179,6 +185,7 @@ void main() {
       await dbs.collectionRepository().create('Mine');
 
       await pumpApp(tester);
+      await openTile(tester, 'Your collections');
 
       expect(find.text('Mine'), findsOneWidget);
       expect(find.text('Nothing of your own yet'), findsNothing);
@@ -186,41 +193,16 @@ void main() {
   });
 
   group('your adhkar', () {
-    testWidgets('are on Yours, under your collections', (
+    testWidgets('are a tile of their own, and are written from there', (
       WidgetTester tester,
     ) async {
       await pumpApp(tester);
-      await tester.tap(find.text('Yours'));
+      await openTile(tester, 'Your adhkar');
+
+      await tester.tap(find.byTooltip('Write a dhikr'));
       await settle(tester);
 
-      // With everything else the user made, and not at the foot of the
-      // built-ins, where nobody found them.
-      expect(
-        // The group's label, and not the app bar's or the tab's.
-        tester
-            .getTopLeft(
-              find.descendant(
-                of: find.byType(ListView),
-                matching: find.text('Collections'),
-              ),
-            )
-            .dy,
-        lessThan(tester.getTopLeft(find.text('Adhkar you wrote')).dy),
-      );
-      expect(find.text('None written yet'), findsOneWidget);
-      expect(find.text('PLACEHOLDER collection 1 english'), findsNothing);
-    });
-
-    testWidgets('can be written from the +', (WidgetTester tester) async {
-      await pumpApp(tester);
-
-      await tester.tap(find.byTooltip('New'));
-      await settle(tester);
-      await tester.tap(find.text('Write a dhikr'));
-      await settle(tester);
-
-      // The form, titled as the menu entry was.
-      expect(find.text('Write a dhikr'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Write a dhikr'), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
     });
   });
@@ -231,10 +213,8 @@ void main() {
     ) async {
       await pumpApp(tester);
 
-      await tester.tap(find.byTooltip('New'));
-      await settle(tester);
-      // The menu's, and not the empty state's button of the same name.
-      await tester.tap(find.text('New collection').last);
+      await openTile(tester, 'Your collections');
+      await tester.tap(find.byTooltip('New collection'));
       await settle(tester);
 
       await tester.enterText(
@@ -261,6 +241,7 @@ void main() {
       await pumpApp(tester);
 
       // From the built-in's own page, where the button says what it does.
+      await openTile(tester, 'Premade collections');
       await tester.tap(find.text('PLACEHOLDER collection 1 english'));
       await settle(tester);
       await tester.tap(find.widgetWithText(OutlinedButton, 'Make a copy'));
@@ -297,11 +278,10 @@ void main() {
       expect(resolved.entries.length, 6);
       expect(resolved.steps.length, 14);
 
-      // And back out to the list, which has turned to where the copy is.
+      // And back out to the list the copy is on, not the one it was made from.
       await tester.tap(find.byTooltip('Back'));
       await settle(tester);
-      await tester.tap(find.byTooltip('Back'));
-      await settle(tester);
+      expect(find.widgetWithText(AppBar, 'Your collections'), findsOneWidget);
       expect(
         find.text('Copy of PLACEHOLDER collection 1 english'),
         findsOneWidget,
@@ -310,8 +290,9 @@ void main() {
     });
   });
 
-  /// Opens the first built-in's page and its Add to Home sheet.
+  /// From the Collections tab, opens the first built-in's page and its Add to Home sheet.
   Future<void> openCommitSheet(WidgetTester tester) async {
+    await openTile(tester, 'Premade collections');
     await tester.tap(find.text('PLACEHOLDER collection 1 english'));
     await settle(tester);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Add to Home'));

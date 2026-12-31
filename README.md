@@ -241,8 +241,8 @@ shows only the collections the user has *committed* to and that fall on today,
 grouped under Today, Morning and Evening in that fixed order, as square tiles
 two to a row. A section with nothing in it is not rendered at all — no header,
 no placeholder — because a header over nothing is a promise the screen is not
-keeping. Committing happens on a collection's own page, opened from a row on the
-Collections tab, which is where a collection is also copied, edited and deleted.
+keeping. Committing happens on a collection's own page, opened from a row in
+one of the Collections tab's lists, which is where a collection is also copied, edited and deleted.
 
 **A selected segment is brick, not a tonal step.** Depth in this app is tonal
 and selection is not: a tonal step against a tonal surface is a difference you
@@ -688,19 +688,20 @@ columns. The form asks both questions at once, and a rename that lands while the
 description it was written alongside does not is worse than a refusal. Emptying
 the field clears it, which is the only way there is to take one off.
 
-**The Collections tab is two shelves, and a row is one tap.** It was three
-stacked lists — the user's collections, a row for the user's adhkar, and the
-built-ins — and every collection row carried four icon buttons: contents,
-recite, commit, and a menu for the rest. Nobody could say which icon was which
-without long-pressing for a tooltip, and whether something was on Home was the
-difference between a filled house and an outlined one.
+**The Collections tab is tiles, one for each kind of thing the app contains.**
+**Premade collections** is what the app ships, with a search field over it
+matching English and Arabic names alike. **Your collections** is what the user
+made, and where a new one is made. **Your adhkar** is the duas they wrote. Each
+is a page of its own that does only its own job, and each tile says how many of
+its kind are on Home — or, when there are none to count, what to do about it.
 
-Now a switch at the top picks the **Library**, which is what the app ships, or
-**Yours**, which is what the user made: their collections, and the way through
-to their adhkar. The tab opens on Yours once there is anything in it and on the
-Library before, and making a collection or a copy turns it to Yours, so the
-thing just made is in front of whoever made it. The Library has a search field
-over it, matching English and Arabic names alike.
+It was one long list, and then two shelves behind a switch, and both had the
+same trouble: everything the app contains on one screen, with a search field, a
+switch and a + menu all competing over it. The tiles cost one more tap, on a tab
+that is for setting a day up rather than for getting through it.
+
+Making a copy of a premade collection opens it in the editor with Your
+collections behind it, so the thing just made is in front of whoever made it.
 
 A row is the names, the item count, today's state, and — in brick, in words —
 whether it is on Home and when: "On Home · Evening · Fridays". Tapping it opens
@@ -714,9 +715,9 @@ case, final.
 
 **A series is one row.** Dala'il al-Khayrat is eleven collections — seven daily
 parts and the opening, intention, closing and completion supplications — and as
-eleven rows it was half the Library, the same name over and over. Each of its
+eleven rows it was half the list, the same name over and over. Each of its
 files now names the series it belongs to and, for the seven daily parts, its
-weekday (see `content/README.md`), and the Library draws the eleven as one row,
+weekday (see `content/README.md`), and the premade list draws the eleven as one row,
 the same shape as every row around it: the name once, "11 parts", and On Home
 when any of them is. It opens a page of the parts in the order they are said —
 the opening and the intention, the seven days, the closing and the completion —
@@ -864,10 +865,8 @@ the content build's job. A dhikr with no translation is found by its Arabic, and
 read out by it too: `DhikrRow`'s screen-reader label falls back to the Arabic,
 which leaves a reader with no Arabic voice exactly where a sighted reader is.
 
-**"Your adhkar" is on the Yours shelf of the Collections tab**, under the
-user's own collections. Not a fifth tab — four is the ceiling — and not a second
-icon in the app bar, whose one collections-only action is already the + that
-makes a collection or a dhikr. A dhikr
+**"Your adhkar" is a tile on the Collections tab**, beside the user's own
+collections. Not a fifth tab — four is the ceiling. A dhikr
 is edited and deleted from that screen and nowhere else: a collection *names*
 its adhkar without owning them, and offering "delete this dhikr" from inside one
 collection would be offering, from there, to change another.

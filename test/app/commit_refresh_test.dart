@@ -67,16 +67,30 @@ void main() {
     await settle(tester);
   }
 
-  /// Opens [name]'s page from the list and comes back to the list after
-  /// [then] has run on it.
+  const String builtin = 'PLACEHOLDER collection 1 english';
+
+  /// Opens the list [name] is on, from the Collections tab's tiles.
+  Future<void> openListOf(WidgetTester tester, String name) async {
+    await tester.tap(
+      find.text(name == builtin ? 'Premade collections' : 'Your collections'),
+    );
+    await settle(tester);
+  }
+
+  /// From the Collections tab, opens [name]'s page and comes back to the tab
+  /// after [then] has run on it.
   Future<void> onPage(
     WidgetTester tester,
     String name,
     Future<void> Function() then,
   ) async {
+    await openListOf(tester, name);
     await tester.tap(find.text(name));
     await settle(tester);
     await then();
+    // Off the page, and off the list.
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
     await tester.tap(find.byTooltip('Back'));
     await settle(tester);
   }
@@ -91,7 +105,22 @@ void main() {
         await settle(tester);
       });
 
-  const String builtin = 'PLACEHOLDER collection 1 english';
+  /// From the Collections tab, makes a collection called [name] and comes back
+  /// to the tab.
+  Future<void> make(WidgetTester tester, String name) async {
+    await openListOf(tester, name);
+    await tester.tap(find.byTooltip('New collection'));
+    await settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), name);
+    await settle(tester);
+    await tester.tap(find.text('Create'));
+    await settle(tester);
+    // Creating lands in the editor: out of that, and off the list.
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+  }
 
   testWidgets('a collection committed on Collections is on Home', (
     WidgetTester tester,
@@ -178,24 +207,7 @@ void main() {
     await pumpApp(tester);
     await openTab(tester, 'Collections');
 
-    await tester.tap(find.byTooltip('New'));
-    await settle(tester);
-    // The menu's, and not the empty state's button of the same name.
-    await tester.tap(find.text('New collection').last);
-    await settle(tester);
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Name'),
-      'Surah al-Kahf',
-    );
-    await settle(tester);
-    await tester.tap(find.text('Create'));
-    await settle(tester);
-
-    // Creating lands in the editor; back out of it to the list, which has
-    // turned to Yours, where the new collection is.
-    await tester.tap(find.byTooltip('Back'));
-    await settle(tester);
-
+    await make(tester, 'Surah al-Kahf');
     await commitFromPage(tester, 'Surah al-Kahf');
     await openTab(tester, 'Home');
 
@@ -205,17 +217,7 @@ void main() {
   group('editing a committed collection', () {
     /// Commits [name], made fresh, and returns to the collections list.
     Future<void> makeAndCommit(WidgetTester tester, String name) async {
-      await tester.tap(find.byTooltip('New'));
-      await settle(tester);
-      // The menu's, and not the empty state's button of the same name.
-      await tester.tap(find.text('New collection').last);
-      await settle(tester);
-      await tester.enterText(find.widgetWithText(TextField, 'Name'), name);
-      await settle(tester);
-      await tester.tap(find.text('Create'));
-      await settle(tester);
-      await tester.tap(find.byTooltip('Back'));
-      await settle(tester);
+      await make(tester, name);
       await commitFromPage(tester, name);
     }
 
@@ -229,6 +231,7 @@ void main() {
 
       // Back to the list, through its page into the editor, rename.
       await openTab(tester, 'Collections');
+      await openListOf(tester, 'Surah al-Kahf');
       await tester.tap(find.text('Surah al-Kahf'));
       await settle(tester);
       await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
@@ -243,7 +246,9 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Save'));
       await settle(tester);
-      // Out of the editor, and out of the page.
+      // Out of the editor, out of the page, and off the list.
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
       await tester.tap(find.byTooltip('Back'));
       await settle(tester);
       await tester.tap(find.byTooltip('Back'));
@@ -265,6 +270,7 @@ void main() {
       expect(find.byType(CollectionTile), findsOneWidget);
 
       await openTab(tester, 'Collections');
+      await openListOf(tester, 'Surah al-Kahf');
       await tester.tap(find.text('Surah al-Kahf'));
       await settle(tester);
       await tester.tap(find.byTooltip('More'));
@@ -275,6 +281,8 @@ void main() {
       await settle(tester);
       // The page closes itself: what it was about is gone.
       expect(find.text('Surah al-Kahf'), findsNothing);
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
 
       await openTab(tester, 'Home');
       expect(find.byType(CollectionTile), findsNothing);

@@ -17,15 +17,15 @@ import 'collection_actions.dart';
 
 /// The parts of a work recited in parts, in the order they are said.
 ///
-/// What the Library's one row for Dala'il al-Khayrat opens: the opening and
+/// What the premade collections' one row for Dala'il al-Khayrat opens: the opening and
 /// the intention, the seven daily parts, the closing and the completion, each
 /// an ordinary row that opens that part's own page. Nothing here is about
 /// today — no part is marked out for being Tuesday's — because this tab is
 /// about what the app contains, and what today holds is Home's.
 ///
-/// Read from the same listings the Library is, by the name the parts share,
+/// Read from the same listings the premade list is, by the name the parts share,
 /// rather than from a query of its own: the rows need the same counts and the
-/// same state the Library's rows have, and the listings already hold them.
+/// same state that list's rows have, and the listings already hold them.
 class CollectionSeriesScreen extends ConsumerWidget {
   const CollectionSeriesScreen({super.key, required this.name});
 

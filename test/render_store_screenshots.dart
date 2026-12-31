@@ -644,12 +644,14 @@ void main() {
 
     await tester.tap(find.text(WirdiTab.collections.label));
     await settle(tester);
-    await tester.tap(find.text('Library'));
+    await tester.tap(find.text('Premade collections'));
     await settle(tester);
     await keep('library');
 
     // Al-Kahf's commitment, which is a single day and carries a reminder.
-    await tester.tap(find.text('Yours'));
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    await tester.tap(find.text('Your collections'));
     await settle(tester);
     await tester.tap(find.text('Surah al-Kahf'));
     await settle(tester);
@@ -657,6 +659,9 @@ void main() {
     await settle(tester);
     await keep('commit');
     Navigator.of(tester.element(find.byType(SegmentedButton<int>))).pop();
+    await settle(tester);
+    // Off the page, and off the list.
+    await tester.tap(find.byTooltip('Back'));
     await settle(tester);
     await tester.tap(find.byTooltip('Back'));
     await settle(tester);
