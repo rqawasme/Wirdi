@@ -21,7 +21,7 @@ class UserDatabase extends _$UserDatabase {
   factory UserDatabase.memory() => UserDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -68,6 +68,10 @@ class UserDatabase extends _$UserDatabase {
     // notified on each of its days. Existing rows come forward with none,
     // which is the only honest reading of a commitment made before there was
     // anything to ask — a reminder is something somebody asks for.
+    //
+    // 7 -> 8 adds `khatams` and `khatam_days`, the reading of the whole Quran.
+    // Nothing existing is touched: a database from version 7 comes forward
+    // with none under way, since starting one is the user's to do.
     //
     // Two rules hold every step here, and both were learned the hard way.
     //
@@ -120,6 +124,10 @@ class UserDatabase extends _$UserDatabase {
       // reminder column and all.
       if (from < 7 && !await _hasColumn('commitments', 'reminder_minutes')) {
         await m.addColumn(commitments, commitments.reminderMinutes);
+      }
+      if (from < 8) {
+        await m.createTable(khatams);
+        await m.createTable(khatamDays);
       }
     },
     beforeOpen: (OpeningDetails details) async {

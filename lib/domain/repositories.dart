@@ -3,6 +3,7 @@ import 'collection_id.dart';
 import 'commitment.dart';
 import 'content.dart';
 import 'item_ref.dart';
+import 'khatam.dart';
 import 'progress.dart';
 
 /// Read access to the bundled content database.
@@ -26,6 +27,10 @@ abstract class ContentRepository {
   Future<List<Ayah>> ayahRange(int surahNumber, int from, int to);
 
   Future<List<Ayah>> ayahsForJuz(int juz);
+
+  /// Every ayah in mushaf order with the surah, juz and hizb it falls in, and
+  /// none of its text.
+  Future<MushafIndex> mushafIndex();
 
   Future<Dhikr> dhikr(int id);
 
@@ -279,4 +284,37 @@ abstract class UserRepository {
   Future<String?> setting(String key);
 
   Future<void> setSetting(String key, String value);
+}
+
+/// The reading of the whole Quran under way, if there is one.
+abstract class KhatamRepository {
+  /// The khatam being read, or null when none has been started, or the last one
+  /// was finished or ended.
+  Future<Khatam?> active();
+
+  /// Starts one at the first ayah.
+  ///
+  /// There is one at a time. With one already running this hands that one back
+  /// and changes nothing: starting over it would lose the reader's place, and
+  /// that is [end]'s to do, after asking.
+  Future<Khatam> start({required int dailyGoal});
+
+  /// Changes the least to read in a day, from today on. Days already past keep
+  /// the goal they had.
+  Future<void> setDailyGoal(String id, int dailyGoal);
+
+  /// Writes the reader's place, and the day's reading with it.
+  ///
+  /// [finished] when that place is past the last ayah. Saved again as not
+  /// finished, for a reader who steps back off the end, it is under way again.
+  Future<void> savePlace(
+    String id, {
+    required int ayahsRead,
+    required KhatamDay day,
+    required bool finished,
+  });
+
+  /// Ends it where it stands. Its place is not coming back — the next one
+  /// starts from the beginning — but the days read are kept.
+  Future<void> end(String id);
 }

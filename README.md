@@ -125,7 +125,7 @@ Two SQLite databases, kept separate. They are never joined in SQL; there is no
 |---|---|---|
 | Access | read-only | read-write |
 | Location | bundled asset, copied to app support on first run | app **documents** directory |
-| Contents | Quran, adhkar, sources, built-in collections | user collections, adhkar the user wrote, commitments, progress, completions, settings |
+| Contents | Quran, adhkar, sources, built-in collections | user collections, adhkar the user wrote, commitments, progress, completions, khatams, settings |
 | Updates | replaced wholesale on app update | migrated, never replaced |
 
 `user.db` is in the documents directory specifically so iOS iCloud backup and
@@ -140,7 +140,7 @@ lib/
     content_database.dart   read-only open, schema_version assertion
     user_database.dart
     collection_resolver.dart
-    repositories/           the four repository implementations
+    repositories/           the five repository implementations
     database_files.dart     path_provider and the asset copy — the platform seam
   domain/                   hand-written models and the repository interfaces
 ```
@@ -691,7 +691,8 @@ the field clears it, which is the only way there is to take one off.
 **The Collections tab is tiles, one for each kind of thing the app contains.**
 **Premade collections** is what the app ships, with a search field over it
 matching English and Arabic names alike. **Your collections** is what the user
-made, and where a new one is made. **Your adhkar** is the duas they wrote. Each
+made, and where a new one is made. **Your adhkar** is the duas they wrote.
+**Khatam** is the reading of the whole Quran, and shows where it has got to. Each
 is a page of its own that does only its own job, and each tile says how many of
 its kind are on Home — or, when there are none to count, what to do about it.
 
@@ -702,6 +703,22 @@ that is for setting a day up rather than for getting through it.
 
 Making a copy of a premade collection opens it in the editor with Your
 collections behind it, so the thing just made is in front of whoever made it.
+
+**A khatam is one pass through the Quran, an ayah to a tap.** It is not a
+collection: a collection is finished in a sitting and comes round again, and
+this takes months. So it has its own page, its own tables (`khatams` and
+`khatam_days`) and its own place, separate from where free reading was left.
+There is one at a time, it always starts from Al-Fatihah, and ending it ends it.
+
+The only thing to decide is a daily goal, and the goal is a least amount. A
+short day adds nothing to the next and a long one takes nothing off it, and
+reaching the goal interrupts nothing: the line at the top changes and the next
+ayah is already there. Under the ayah are the ayahs left to the next surah,
+hizb, juz and the end, counting the one on the screen.
+
+A day is stored as the stretch it covered, from and to, so going back over an
+ayah does not count it twice, and with the goal it was read under, so a new goal
+does not change what earlier days were. Every tap is written as it lands.
 
 A row is the names, the item count, today's state, and — in brick, in words —
 whether it is on Home and when: "On Home · Evening · Fridays". Tapping it opens

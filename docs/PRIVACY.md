@@ -17,6 +17,7 @@ Everything you do in Wirdi is kept in a database on your own phone:
 
 - the collections you commit to, create or edit, and the adhkar you write;
 - your progress through them, the days you completed them, and your streak;
+- your place in a khatam, its daily goal, and how much you read each day;
 - your settings, such as text size, theme and whether the translation is shown;
 - the reminder times you set, if you set any.
 

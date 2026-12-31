@@ -232,6 +232,52 @@ void main() {
     // row; then its page of parts, and one part's own page, which is where the
     // actions are; then the user's own collections.
     await openTab(WirdiTab.collections, '01b-collections');
+
+    // The khatam: before one, its page, and the reader in its ordinary state,
+    // past the goal, and on an ayah of sajdah.
+    await tester.tap(find.text('Khatam'));
+    await settle(tester);
+    await shoot(tester, '01c-khatam-start');
+    await tester.tap(find.text('Start khatam'));
+    await settle(tester);
+    Future<void> readTo(int from, int to) async {
+      final Khatam khatam = (await data.khatamRepository.active())!;
+      await data.khatamRepository.savePlace(
+        khatam.id,
+        ayahsRead: to,
+        day: KhatamDay(
+          dateKey: dateKey(DateTime.now()),
+          from: from,
+          to: to,
+          goal: khatam.dailyGoal,
+        ),
+        finished: false,
+      );
+    }
+
+    for (final (int from, int to, String name) in <(int, int, String)>[
+      (160, 169, '01c-khatam-reading'),
+      (160, 189, '01c-khatam-past-goal'),
+      (1150, 1159, '01c-khatam-sajdah'),
+      (0, 147, '01c-khatam-juz'),
+    ]) {
+      await readTo(from, to);
+      await tester.tap(
+        find.textContaining(RegExp('^(Start|Continue) reading')),
+      );
+      await settle(tester);
+      if (name.endsWith('juz')) {
+        await tester.tap(find.bySemanticsLabel(RegExp('^Next ayah')));
+        await settle(tester);
+      }
+      await shoot(tester, name);
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
+    }
+    await shoot(tester, '01c-khatam-page');
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    await shoot(tester, '01c-khatam-tile');
     await tester.tap(find.text('Premade collections'));
     await settle(tester);
     await shoot(tester, '01b0-premade');

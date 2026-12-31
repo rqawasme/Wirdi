@@ -10,6 +10,8 @@ import 'screens/collection_contents_screen.dart';
 import 'screens/collection_edit_screen.dart';
 import 'screens/collection_series_screen.dart';
 import 'screens/dhikr_edit_screen.dart';
+import 'screens/khatam_reader_screen.dart';
+import 'screens/khatam_screen.dart';
 import 'screens/pickers/ayah_picker_screen.dart';
 import 'screens/pickers/dhikr_picker_screen.dart';
 import 'screens/pickers/from_collection_picker_screen.dart';
@@ -45,6 +47,11 @@ abstract final class Routes {
   /// tab: the ones the app ships, and the ones the user made.
   static const String premadeCollections = '/collections/premade';
   static const String yourCollections = '/collections/yours';
+
+  /// The reading of the whole Quran: its page, and the ayahs themselves. No
+  /// arguments to either, there being one khatam at a time.
+  static const String khatam = '/khatam';
+  static const String khatamReader = '/khatam/read';
 
   /// A collection's own page: what is in it, and what can be done with it.
   /// Built-in or the user's own — this is the screen a row in the collections
@@ -191,6 +198,12 @@ abstract final class WirdiRouter {
           settings,
           (BuildContext _) => const YourCollectionsScreen(),
         );
+
+      case Routes.khatam:
+        return _page(settings, (BuildContext _) => const KhatamScreen());
+
+      case Routes.khatamReader:
+        return _page(settings, (BuildContext _) => const KhatamReaderScreen());
 
       case Routes.collectionContents:
         final Object? arguments = settings.arguments;

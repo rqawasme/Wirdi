@@ -48,6 +48,33 @@ void _tests(File file) {
     await content.assertSchemaVersion();
   });
 
+  test('a khatam counts to the right milestones', () async {
+    final MushafIndex index = await DriftContentRepository(
+      content,
+    ).mushafIndex();
+    expect(index.length, 6236);
+
+    // 2:163, with 7 of Al-Fatihah and 162 of Al-Baqarah behind the reader.
+    final MushafPlace place = index.placeAt(169);
+    expect(place.entry, (surah: 2, ayah: 163, juz: 2, hizb: 3));
+    expect(place.surah.left, 124);
+    expect(place.hizb.left, 40);
+    expect(place.juz.left, 90);
+    expect(place.khatam.left, 6067);
+
+    // Every juz, hizb and surah is finished exactly once on the way through.
+    final Map<Type, int> finished = <Type, int>{};
+    for (int i = 0; i < index.length; i++) {
+      for (final Milestone m in index.finishedBy(i)) {
+        finished[m.runtimeType] = (finished[m.runtimeType] ?? 0) + 1;
+      }
+    }
+    expect(finished[JuzFinished], 30);
+    expect(finished[SurahFinished], 114);
+    // The other thirty end with their juz.
+    expect(finished[HizbFinished], 30);
+  });
+
   test('the Quran is all there, and ids follow the rule', () async {
     final ContentRepository repo = DriftContentRepository(content);
 

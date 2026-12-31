@@ -3047,6 +3047,864 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   }
 }
 
+class Khatams extends Table with TableInfo<Khatams, KhatamRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Khatams(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _dailyGoalMeta = const VerificationMeta(
+    'dailyGoal',
+  );
+  late final GeneratedColumn<int> dailyGoal = GeneratedColumn<int>(
+    'daily_goal',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _ayahsReadMeta = const VerificationMeta(
+    'ayahsRead',
+  );
+  late final GeneratedColumn<int> ayahsRead = GeneratedColumn<int>(
+    'ayahs_read',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0',
+    defaultValue: const CustomExpression('0'),
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  late final GeneratedColumn<int> startedAt = GeneratedColumn<int>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  late final GeneratedColumn<int> endedAt = GeneratedColumn<int>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _finishedAtMeta = const VerificationMeta(
+    'finishedAt',
+  );
+  late final GeneratedColumn<int> finishedAt = GeneratedColumn<int>(
+    'finished_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dailyGoal,
+    ayahsRead,
+    startedAt,
+    endedAt,
+    finishedAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'khatams';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KhatamRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('daily_goal')) {
+      context.handle(
+        _dailyGoalMeta,
+        dailyGoal.isAcceptableOrUnknown(data['daily_goal']!, _dailyGoalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dailyGoalMeta);
+    }
+    if (data.containsKey('ayahs_read')) {
+      context.handle(
+        _ayahsReadMeta,
+        ayahsRead.isAcceptableOrUnknown(data['ayahs_read']!, _ayahsReadMeta),
+      );
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    }
+    if (data.containsKey('finished_at')) {
+      context.handle(
+        _finishedAtMeta,
+        finishedAt.isAcceptableOrUnknown(data['finished_at']!, _finishedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  KhatamRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KhatamRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      dailyGoal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}daily_goal'],
+      )!,
+      ayahsRead: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ayahs_read'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ended_at'],
+      ),
+      finishedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}finished_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  Khatams createAlias(String alias) {
+    return Khatams(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class KhatamRow extends DataClass implements Insertable<KhatamRow> {
+  final String id;
+  final int dailyGoal;
+  final int ayahsRead;
+  final int startedAt;
+  final int? endedAt;
+  final int? finishedAt;
+  final int updatedAt;
+  const KhatamRow({
+    required this.id,
+    required this.dailyGoal,
+    required this.ayahsRead,
+    required this.startedAt,
+    this.endedAt,
+    this.finishedAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['daily_goal'] = Variable<int>(dailyGoal);
+    map['ayahs_read'] = Variable<int>(ayahsRead);
+    map['started_at'] = Variable<int>(startedAt);
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<int>(endedAt);
+    }
+    if (!nullToAbsent || finishedAt != null) {
+      map['finished_at'] = Variable<int>(finishedAt);
+    }
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  factory KhatamRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KhatamRow(
+      id: serializer.fromJson<String>(json['id']),
+      dailyGoal: serializer.fromJson<int>(json['daily_goal']),
+      ayahsRead: serializer.fromJson<int>(json['ayahs_read']),
+      startedAt: serializer.fromJson<int>(json['started_at']),
+      endedAt: serializer.fromJson<int?>(json['ended_at']),
+      finishedAt: serializer.fromJson<int?>(json['finished_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'daily_goal': serializer.toJson<int>(dailyGoal),
+      'ayahs_read': serializer.toJson<int>(ayahsRead),
+      'started_at': serializer.toJson<int>(startedAt),
+      'ended_at': serializer.toJson<int?>(endedAt),
+      'finished_at': serializer.toJson<int?>(finishedAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  KhatamRow copyWith({
+    String? id,
+    int? dailyGoal,
+    int? ayahsRead,
+    int? startedAt,
+    Value<int?> endedAt = const Value.absent(),
+    Value<int?> finishedAt = const Value.absent(),
+    int? updatedAt,
+  }) => KhatamRow(
+    id: id ?? this.id,
+    dailyGoal: dailyGoal ?? this.dailyGoal,
+    ayahsRead: ayahsRead ?? this.ayahsRead,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+    finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  KhatamRow copyWithCompanion(KhatamsCompanion data) {
+    return KhatamRow(
+      id: data.id.present ? data.id.value : this.id,
+      dailyGoal: data.dailyGoal.present ? data.dailyGoal.value : this.dailyGoal,
+      ayahsRead: data.ayahsRead.present ? data.ayahsRead.value : this.ayahsRead,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      finishedAt: data.finishedAt.present
+          ? data.finishedAt.value
+          : this.finishedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KhatamRow(')
+          ..write('id: $id, ')
+          ..write('dailyGoal: $dailyGoal, ')
+          ..write('ayahsRead: $ayahsRead, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    dailyGoal,
+    ayahsRead,
+    startedAt,
+    endedAt,
+    finishedAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KhatamRow &&
+          other.id == this.id &&
+          other.dailyGoal == this.dailyGoal &&
+          other.ayahsRead == this.ayahsRead &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.finishedAt == this.finishedAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class KhatamsCompanion extends UpdateCompanion<KhatamRow> {
+  final Value<String> id;
+  final Value<int> dailyGoal;
+  final Value<int> ayahsRead;
+  final Value<int> startedAt;
+  final Value<int?> endedAt;
+  final Value<int?> finishedAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const KhatamsCompanion({
+    this.id = const Value.absent(),
+    this.dailyGoal = const Value.absent(),
+    this.ayahsRead = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KhatamsCompanion.insert({
+    required String id,
+    required int dailyGoal,
+    this.ayahsRead = const Value.absent(),
+    required int startedAt,
+    this.endedAt = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       dailyGoal = Value(dailyGoal),
+       startedAt = Value(startedAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<KhatamRow> custom({
+    Expression<String>? id,
+    Expression<int>? dailyGoal,
+    Expression<int>? ayahsRead,
+    Expression<int>? startedAt,
+    Expression<int>? endedAt,
+    Expression<int>? finishedAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dailyGoal != null) 'daily_goal': dailyGoal,
+      if (ayahsRead != null) 'ayahs_read': ayahsRead,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (finishedAt != null) 'finished_at': finishedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KhatamsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? dailyGoal,
+    Value<int>? ayahsRead,
+    Value<int>? startedAt,
+    Value<int?>? endedAt,
+    Value<int?>? finishedAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return KhatamsCompanion(
+      id: id ?? this.id,
+      dailyGoal: dailyGoal ?? this.dailyGoal,
+      ayahsRead: ayahsRead ?? this.ayahsRead,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      finishedAt: finishedAt ?? this.finishedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (dailyGoal.present) {
+      map['daily_goal'] = Variable<int>(dailyGoal.value);
+    }
+    if (ayahsRead.present) {
+      map['ayahs_read'] = Variable<int>(ayahsRead.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<int>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<int>(endedAt.value);
+    }
+    if (finishedAt.present) {
+      map['finished_at'] = Variable<int>(finishedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KhatamsCompanion(')
+          ..write('id: $id, ')
+          ..write('dailyGoal: $dailyGoal, ')
+          ..write('ayahsRead: $ayahsRead, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class KhatamDays extends Table with TableInfo<KhatamDays, KhatamDayRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  KhatamDays(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _khatamIdMeta = const VerificationMeta(
+    'khatamId',
+  );
+  late final GeneratedColumn<String> khatamId = GeneratedColumn<String>(
+    'khatam_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES khatams(id)',
+  );
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  late final GeneratedColumn<String> dateKey = GeneratedColumn<String>(
+    'date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _fromAyahMeta = const VerificationMeta(
+    'fromAyah',
+  );
+  late final GeneratedColumn<int> fromAyah = GeneratedColumn<int>(
+    'from_ayah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _toAyahMeta = const VerificationMeta('toAyah');
+  late final GeneratedColumn<int> toAyah = GeneratedColumn<int>(
+    'to_ayah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _goalMeta = const VerificationMeta('goal');
+  late final GeneratedColumn<int> goal = GeneratedColumn<int>(
+    'goal',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    khatamId,
+    dateKey,
+    fromAyah,
+    toAyah,
+    goal,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'khatam_days';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KhatamDayRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('khatam_id')) {
+      context.handle(
+        _khatamIdMeta,
+        khatamId.isAcceptableOrUnknown(data['khatam_id']!, _khatamIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_khatamIdMeta);
+    }
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('from_ayah')) {
+      context.handle(
+        _fromAyahMeta,
+        fromAyah.isAcceptableOrUnknown(data['from_ayah']!, _fromAyahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fromAyahMeta);
+    }
+    if (data.containsKey('to_ayah')) {
+      context.handle(
+        _toAyahMeta,
+        toAyah.isAcceptableOrUnknown(data['to_ayah']!, _toAyahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toAyahMeta);
+    }
+    if (data.containsKey('goal')) {
+      context.handle(
+        _goalMeta,
+        goal.isAcceptableOrUnknown(data['goal']!, _goalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {khatamId, dateKey};
+  @override
+  KhatamDayRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KhatamDayRow(
+      khatamId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}khatam_id'],
+      )!,
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_key'],
+      )!,
+      fromAyah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_ayah'],
+      )!,
+      toAyah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}to_ayah'],
+      )!,
+      goal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  KhatamDays createAlias(String alias) {
+    return KhatamDays(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(khatam_id, date_key)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class KhatamDayRow extends DataClass implements Insertable<KhatamDayRow> {
+  final String khatamId;
+  final String dateKey;
+  final int fromAyah;
+  final int toAyah;
+  final int goal;
+  final int updatedAt;
+  const KhatamDayRow({
+    required this.khatamId,
+    required this.dateKey,
+    required this.fromAyah,
+    required this.toAyah,
+    required this.goal,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['khatam_id'] = Variable<String>(khatamId);
+    map['date_key'] = Variable<String>(dateKey);
+    map['from_ayah'] = Variable<int>(fromAyah);
+    map['to_ayah'] = Variable<int>(toAyah);
+    map['goal'] = Variable<int>(goal);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  factory KhatamDayRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KhatamDayRow(
+      khatamId: serializer.fromJson<String>(json['khatam_id']),
+      dateKey: serializer.fromJson<String>(json['date_key']),
+      fromAyah: serializer.fromJson<int>(json['from_ayah']),
+      toAyah: serializer.fromJson<int>(json['to_ayah']),
+      goal: serializer.fromJson<int>(json['goal']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'khatam_id': serializer.toJson<String>(khatamId),
+      'date_key': serializer.toJson<String>(dateKey),
+      'from_ayah': serializer.toJson<int>(fromAyah),
+      'to_ayah': serializer.toJson<int>(toAyah),
+      'goal': serializer.toJson<int>(goal),
+      'updated_at': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  KhatamDayRow copyWith({
+    String? khatamId,
+    String? dateKey,
+    int? fromAyah,
+    int? toAyah,
+    int? goal,
+    int? updatedAt,
+  }) => KhatamDayRow(
+    khatamId: khatamId ?? this.khatamId,
+    dateKey: dateKey ?? this.dateKey,
+    fromAyah: fromAyah ?? this.fromAyah,
+    toAyah: toAyah ?? this.toAyah,
+    goal: goal ?? this.goal,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  KhatamDayRow copyWithCompanion(KhatamDaysCompanion data) {
+    return KhatamDayRow(
+      khatamId: data.khatamId.present ? data.khatamId.value : this.khatamId,
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      fromAyah: data.fromAyah.present ? data.fromAyah.value : this.fromAyah,
+      toAyah: data.toAyah.present ? data.toAyah.value : this.toAyah,
+      goal: data.goal.present ? data.goal.value : this.goal,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KhatamDayRow(')
+          ..write('khatamId: $khatamId, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('fromAyah: $fromAyah, ')
+          ..write('toAyah: $toAyah, ')
+          ..write('goal: $goal, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(khatamId, dateKey, fromAyah, toAyah, goal, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KhatamDayRow &&
+          other.khatamId == this.khatamId &&
+          other.dateKey == this.dateKey &&
+          other.fromAyah == this.fromAyah &&
+          other.toAyah == this.toAyah &&
+          other.goal == this.goal &&
+          other.updatedAt == this.updatedAt);
+}
+
+class KhatamDaysCompanion extends UpdateCompanion<KhatamDayRow> {
+  final Value<String> khatamId;
+  final Value<String> dateKey;
+  final Value<int> fromAyah;
+  final Value<int> toAyah;
+  final Value<int> goal;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const KhatamDaysCompanion({
+    this.khatamId = const Value.absent(),
+    this.dateKey = const Value.absent(),
+    this.fromAyah = const Value.absent(),
+    this.toAyah = const Value.absent(),
+    this.goal = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KhatamDaysCompanion.insert({
+    required String khatamId,
+    required String dateKey,
+    required int fromAyah,
+    required int toAyah,
+    required int goal,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : khatamId = Value(khatamId),
+       dateKey = Value(dateKey),
+       fromAyah = Value(fromAyah),
+       toAyah = Value(toAyah),
+       goal = Value(goal),
+       updatedAt = Value(updatedAt);
+  static Insertable<KhatamDayRow> custom({
+    Expression<String>? khatamId,
+    Expression<String>? dateKey,
+    Expression<int>? fromAyah,
+    Expression<int>? toAyah,
+    Expression<int>? goal,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (khatamId != null) 'khatam_id': khatamId,
+      if (dateKey != null) 'date_key': dateKey,
+      if (fromAyah != null) 'from_ayah': fromAyah,
+      if (toAyah != null) 'to_ayah': toAyah,
+      if (goal != null) 'goal': goal,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KhatamDaysCompanion copyWith({
+    Value<String>? khatamId,
+    Value<String>? dateKey,
+    Value<int>? fromAyah,
+    Value<int>? toAyah,
+    Value<int>? goal,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return KhatamDaysCompanion(
+      khatamId: khatamId ?? this.khatamId,
+      dateKey: dateKey ?? this.dateKey,
+      fromAyah: fromAyah ?? this.fromAyah,
+      toAyah: toAyah ?? this.toAyah,
+      goal: goal ?? this.goal,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (khatamId.present) {
+      map['khatam_id'] = Variable<String>(khatamId.value);
+    }
+    if (dateKey.present) {
+      map['date_key'] = Variable<String>(dateKey.value);
+    }
+    if (fromAyah.present) {
+      map['from_ayah'] = Variable<int>(fromAyah.value);
+    }
+    if (toAyah.present) {
+      map['to_ayah'] = Variable<int>(toAyah.value);
+    }
+    if (goal.present) {
+      map['goal'] = Variable<int>(goal.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KhatamDaysCompanion(')
+          ..write('khatamId: $khatamId, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('fromAyah: $fromAyah, ')
+          ..write('toAyah: $toAyah, ')
+          ..write('goal: $goal, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class Commitments extends Table with TableInfo<Commitments, CommitmentRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -3541,6 +4399,8 @@ abstract class _$UserDatabase extends GeneratedDatabase {
   );
   late final ReadingPosition readingPosition = ReadingPosition(this);
   late final Settings settings = Settings(this);
+  late final Khatams khatams = Khatams(this);
+  late final KhatamDays khatamDays = KhatamDays(this);
   late final Commitments commitments = Commitments(this);
   late final Index idxCommitmentsSection = Index(
     'idx_commitments_section',
@@ -4086,6 +4946,127 @@ abstract class _$UserDatabase extends GeneratedDatabase {
     );
   }
 
+  Selectable<KhatamRow> activeKhatam() {
+    return customSelect(
+      'SELECT * FROM khatams WHERE ended_at IS NULL AND finished_at IS NULL ORDER BY started_at DESC LIMIT 1',
+      variables: [],
+      readsFrom: {khatams},
+    ).asyncMap(khatams.mapFromRow);
+  }
+
+  Future<int> insertKhatam({
+    required String id,
+    required int dailyGoal,
+    required int now,
+  }) {
+    return customInsert(
+      'INSERT INTO khatams (id, daily_goal, ayahs_read, started_at, updated_at) VALUES (?1, ?2, 0, ?3, ?3)',
+      variables: [
+        Variable<String>(id),
+        Variable<int>(dailyGoal),
+        Variable<int>(now),
+      ],
+      updates: {khatams},
+    );
+  }
+
+  Future<int> updateKhatamGoal({
+    required int dailyGoal,
+    required int updatedAt,
+    required String id,
+  }) {
+    return customUpdate(
+      'UPDATE khatams SET daily_goal = ?1, updated_at = ?2 WHERE id = ?3',
+      variables: [
+        Variable<int>(dailyGoal),
+        Variable<int>(updatedAt),
+        Variable<String>(id),
+      ],
+      updates: {khatams},
+      updateKind: UpdateKind.update,
+    );
+  }
+
+  Future<int> updateKhatamPlace({
+    required int ayahsRead,
+    int? finishedAt,
+    required int updatedAt,
+    required String id,
+  }) {
+    return customUpdate(
+      'UPDATE khatams SET ayahs_read = ?1, finished_at = ?2, updated_at = ?3 WHERE id = ?4',
+      variables: [
+        Variable<int>(ayahsRead),
+        Variable<int>(finishedAt),
+        Variable<int>(updatedAt),
+        Variable<String>(id),
+      ],
+      updates: {khatams},
+      updateKind: UpdateKind.update,
+    );
+  }
+
+  Future<int> endKhatam({int? now, required String id}) {
+    return customUpdate(
+      'UPDATE khatams SET ended_at = ?1, updated_at = ?1 WHERE id = ?2 AND ended_at IS NULL',
+      variables: [Variable<int>(now), Variable<String>(id)],
+      updates: {khatams},
+      updateKind: UpdateKind.update,
+    );
+  }
+
+  Selectable<KhatamDayRow> khatamDay({
+    required String khatam,
+    required String dateKey,
+  }) {
+    return customSelect(
+      'SELECT * FROM khatam_days WHERE khatam_id = ?1 AND date_key = ?2',
+      variables: [Variable<String>(khatam), Variable<String>(dateKey)],
+      readsFrom: {khatamDays},
+    ).asyncMap(khatamDays.mapFromRow);
+  }
+
+  Future<int> upsertKhatamDay({
+    required String khatam,
+    required String dateKey,
+    required int fromAyah,
+    required int toAyah,
+    required int goal,
+    required int updatedAt,
+  }) {
+    return customInsert(
+      'INSERT INTO khatam_days (khatam_id, date_key, from_ayah, to_ayah, goal, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (khatam_id, date_key) DO UPDATE SET from_ayah = excluded.from_ayah, to_ayah = excluded.to_ayah, goal = excluded.goal, updated_at = excluded.updated_at',
+      variables: [
+        Variable<String>(khatam),
+        Variable<String>(dateKey),
+        Variable<int>(fromAyah),
+        Variable<int>(toAyah),
+        Variable<int>(goal),
+        Variable<int>(updatedAt),
+      ],
+      updates: {khatamDays},
+    );
+  }
+
+  Future<int> updateKhatamDayGoal({
+    required int goal,
+    required int updatedAt,
+    required String khatam,
+    required String dateKey,
+  }) {
+    return customUpdate(
+      'UPDATE khatam_days SET goal = ?1, updated_at = ?2 WHERE khatam_id = ?3 AND date_key = ?4',
+      variables: [
+        Variable<int>(goal),
+        Variable<int>(updatedAt),
+        Variable<String>(khatam),
+        Variable<String>(dateKey),
+      ],
+      updates: {khatamDays},
+      updateKind: UpdateKind.update,
+    );
+  }
+
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4102,6 +5083,8 @@ abstract class _$UserDatabase extends GeneratedDatabase {
     idxCompletionsDate,
     readingPosition,
     settings,
+    khatams,
+    khatamDays,
     commitments,
     idxCommitmentsSection,
   ];
@@ -5933,6 +6916,666 @@ typedef $SettingsProcessedTableManager =
       SettingRow,
       PrefetchHooks Function()
     >;
+typedef $KhatamsCreateCompanionBuilder =
+    KhatamsCompanion Function({
+      required String id,
+      required int dailyGoal,
+      Value<int> ayahsRead,
+      required int startedAt,
+      Value<int?> endedAt,
+      Value<int?> finishedAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $KhatamsUpdateCompanionBuilder =
+    KhatamsCompanion Function({
+      Value<String> id,
+      Value<int> dailyGoal,
+      Value<int> ayahsRead,
+      Value<int> startedAt,
+      Value<int?> endedAt,
+      Value<int?> finishedAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $KhatamsReferences
+    extends BaseReferences<_$UserDatabase, Khatams, KhatamRow> {
+  $KhatamsReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<KhatamDays, List<KhatamDayRow>>
+  _khatamDaysRefsTable(_$UserDatabase db) => MultiTypedResultKey.fromTable(
+    db.khatamDays,
+    aliasName: 'khatams__id__khatam_days__khatam_id',
+  );
+
+  $KhatamDaysProcessedTableManager get khatamDaysRefs {
+    final manager = $KhatamDaysTableManager(
+      $_db,
+      $_db.khatamDays,
+    ).filter((f) => f.khatamId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_khatamDaysRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $KhatamsFilterComposer extends Composer<_$UserDatabase, Khatams> {
+  $KhatamsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dailyGoal => $composableBuilder(
+    column: $table.dailyGoal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ayahsRead => $composableBuilder(
+    column: $table.ayahsRead,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> khatamDaysRefs(
+    Expression<bool> Function($KhatamDaysFilterComposer f) f,
+  ) {
+    final $KhatamDaysFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.khatamDays,
+      getReferencedColumn: (t) => t.khatamId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $KhatamDaysFilterComposer(
+            $db: $db,
+            $table: $db.khatamDays,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $KhatamsOrderingComposer extends Composer<_$UserDatabase, Khatams> {
+  $KhatamsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dailyGoal => $composableBuilder(
+    column: $table.dailyGoal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ayahsRead => $composableBuilder(
+    column: $table.ayahsRead,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $KhatamsAnnotationComposer extends Composer<_$UserDatabase, Khatams> {
+  $KhatamsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get dailyGoal =>
+      $composableBuilder(column: $table.dailyGoal, builder: (column) => column);
+
+  GeneratedColumn<int> get ayahsRead =>
+      $composableBuilder(column: $table.ayahsRead, builder: (column) => column);
+
+  GeneratedColumn<int> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> khatamDaysRefs<T extends Object>(
+    Expression<T> Function($KhatamDaysAnnotationComposer a) f,
+  ) {
+    final $KhatamDaysAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.khatamDays,
+      getReferencedColumn: (t) => t.khatamId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $KhatamDaysAnnotationComposer(
+            $db: $db,
+            $table: $db.khatamDays,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $KhatamsTableManager
+    extends
+        RootTableManager<
+          _$UserDatabase,
+          Khatams,
+          KhatamRow,
+          $KhatamsFilterComposer,
+          $KhatamsOrderingComposer,
+          $KhatamsAnnotationComposer,
+          $KhatamsCreateCompanionBuilder,
+          $KhatamsUpdateCompanionBuilder,
+          (KhatamRow, $KhatamsReferences),
+          KhatamRow,
+          PrefetchHooks Function({bool khatamDaysRefs})
+        > {
+  $KhatamsTableManager(_$UserDatabase db, Khatams table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $KhatamsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $KhatamsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $KhatamsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> dailyGoal = const Value.absent(),
+                Value<int> ayahsRead = const Value.absent(),
+                Value<int> startedAt = const Value.absent(),
+                Value<int?> endedAt = const Value.absent(),
+                Value<int?> finishedAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => KhatamsCompanion(
+                id: id,
+                dailyGoal: dailyGoal,
+                ayahsRead: ayahsRead,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                finishedAt: finishedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int dailyGoal,
+                Value<int> ayahsRead = const Value.absent(),
+                required int startedAt,
+                Value<int?> endedAt = const Value.absent(),
+                Value<int?> finishedAt = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => KhatamsCompanion.insert(
+                id: id,
+                dailyGoal: dailyGoal,
+                ayahsRead: ayahsRead,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                finishedAt: finishedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (e.readTable(table), $KhatamsReferences(db, table, e)),
+              )
+              .toList(),
+          prefetchHooksCallback: ({khatamDaysRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (khatamDaysRefs) db.khatamDays],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (khatamDaysRefs)
+                    await $_getPrefetchedData<KhatamRow, Khatams, KhatamDayRow>(
+                      currentTable: table,
+                      referencedTable: $KhatamsReferences._khatamDaysRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $KhatamsReferences(db, table, p0).khatamDaysRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.khatamId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $KhatamsProcessedTableManager =
+    ProcessedTableManager<
+      _$UserDatabase,
+      Khatams,
+      KhatamRow,
+      $KhatamsFilterComposer,
+      $KhatamsOrderingComposer,
+      $KhatamsAnnotationComposer,
+      $KhatamsCreateCompanionBuilder,
+      $KhatamsUpdateCompanionBuilder,
+      (KhatamRow, $KhatamsReferences),
+      KhatamRow,
+      PrefetchHooks Function({bool khatamDaysRefs})
+    >;
+typedef $KhatamDaysCreateCompanionBuilder =
+    KhatamDaysCompanion Function({
+      required String khatamId,
+      required String dateKey,
+      required int fromAyah,
+      required int toAyah,
+      required int goal,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $KhatamDaysUpdateCompanionBuilder =
+    KhatamDaysCompanion Function({
+      Value<String> khatamId,
+      Value<String> dateKey,
+      Value<int> fromAyah,
+      Value<int> toAyah,
+      Value<int> goal,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $KhatamDaysReferences
+    extends BaseReferences<_$UserDatabase, KhatamDays, KhatamDayRow> {
+  $KhatamDaysReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static Khatams _khatamIdTable(_$UserDatabase db) =>
+      db.khatams.createAlias('khatam_days__khatam_id__khatams__id');
+
+  $KhatamsProcessedTableManager get khatamId {
+    final $_column = $_itemColumn<String>('khatam_id')!;
+
+    final manager = $KhatamsTableManager(
+      $_db,
+      $_db.khatams,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_khatamIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $KhatamDaysFilterComposer extends Composer<_$UserDatabase, KhatamDays> {
+  $KhatamDaysFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fromAyah => $composableBuilder(
+    column: $table.fromAyah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get toAyah => $composableBuilder(
+    column: $table.toAyah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goal => $composableBuilder(
+    column: $table.goal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $KhatamsFilterComposer get khatamId {
+    final $KhatamsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.khatamId,
+      referencedTable: $db.khatams,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $KhatamsFilterComposer(
+            $db: $db,
+            $table: $db.khatams,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $KhatamDaysOrderingComposer extends Composer<_$UserDatabase, KhatamDays> {
+  $KhatamDaysOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fromAyah => $composableBuilder(
+    column: $table.fromAyah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get toAyah => $composableBuilder(
+    column: $table.toAyah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get goal => $composableBuilder(
+    column: $table.goal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $KhatamsOrderingComposer get khatamId {
+    final $KhatamsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.khatamId,
+      referencedTable: $db.khatams,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $KhatamsOrderingComposer(
+            $db: $db,
+            $table: $db.khatams,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $KhatamDaysAnnotationComposer
+    extends Composer<_$UserDatabase, KhatamDays> {
+  $KhatamDaysAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<int> get fromAyah =>
+      $composableBuilder(column: $table.fromAyah, builder: (column) => column);
+
+  GeneratedColumn<int> get toAyah =>
+      $composableBuilder(column: $table.toAyah, builder: (column) => column);
+
+  GeneratedColumn<int> get goal =>
+      $composableBuilder(column: $table.goal, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $KhatamsAnnotationComposer get khatamId {
+    final $KhatamsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.khatamId,
+      referencedTable: $db.khatams,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $KhatamsAnnotationComposer(
+            $db: $db,
+            $table: $db.khatams,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $KhatamDaysTableManager
+    extends
+        RootTableManager<
+          _$UserDatabase,
+          KhatamDays,
+          KhatamDayRow,
+          $KhatamDaysFilterComposer,
+          $KhatamDaysOrderingComposer,
+          $KhatamDaysAnnotationComposer,
+          $KhatamDaysCreateCompanionBuilder,
+          $KhatamDaysUpdateCompanionBuilder,
+          (KhatamDayRow, $KhatamDaysReferences),
+          KhatamDayRow,
+          PrefetchHooks Function({bool khatamId})
+        > {
+  $KhatamDaysTableManager(_$UserDatabase db, KhatamDays table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $KhatamDaysFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $KhatamDaysOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $KhatamDaysAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> khatamId = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<int> fromAyah = const Value.absent(),
+                Value<int> toAyah = const Value.absent(),
+                Value<int> goal = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => KhatamDaysCompanion(
+                khatamId: khatamId,
+                dateKey: dateKey,
+                fromAyah: fromAyah,
+                toAyah: toAyah,
+                goal: goal,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String khatamId,
+                required String dateKey,
+                required int fromAyah,
+                required int toAyah,
+                required int goal,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => KhatamDaysCompanion.insert(
+                khatamId: khatamId,
+                dateKey: dateKey,
+                fromAyah: fromAyah,
+                toAyah: toAyah,
+                goal: goal,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) =>
+                    (e.readTable(table), $KhatamDaysReferences(db, table, e)),
+              )
+              .toList(),
+          prefetchHooksCallback: ({khatamId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (khatamId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.khatamId,
+                                referencedTable: $KhatamDaysReferences
+                                    ._khatamIdTable(db),
+                                referencedColumn: $KhatamDaysReferences
+                                    ._khatamIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $KhatamDaysProcessedTableManager =
+    ProcessedTableManager<
+      _$UserDatabase,
+      KhatamDays,
+      KhatamDayRow,
+      $KhatamDaysFilterComposer,
+      $KhatamDaysOrderingComposer,
+      $KhatamDaysAnnotationComposer,
+      $KhatamDaysCreateCompanionBuilder,
+      $KhatamDaysUpdateCompanionBuilder,
+      (KhatamDayRow, $KhatamDaysReferences),
+      KhatamDayRow,
+      PrefetchHooks Function({bool khatamId})
+    >;
 typedef $CommitmentsCreateCompanionBuilder =
     CommitmentsCompanion Function({
       required String collectionRef,
@@ -6192,6 +7835,9 @@ class $UserDatabaseManager {
       $ReadingPositionTableManager(_db, _db.readingPosition);
   $SettingsTableManager get settings =>
       $SettingsTableManager(_db, _db.settings);
+  $KhatamsTableManager get khatams => $KhatamsTableManager(_db, _db.khatams);
+  $KhatamDaysTableManager get khatamDays =>
+      $KhatamDaysTableManager(_db, _db.khatamDays);
   $CommitmentsTableManager get commitments =>
       $CommitmentsTableManager(_db, _db.commitments);
 }
