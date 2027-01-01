@@ -399,8 +399,11 @@ class _Heading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Row(
+          // Apart, rather than the first one expanded: that would give the
+          // second half the row and leave it standing at the start of it.
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Expanded(
+            Flexible(
               child: Text(
                 surah.nameTransliterated,
                 style: theme.textTheme.titleMedium,

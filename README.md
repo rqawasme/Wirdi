@@ -238,11 +238,18 @@ a tab.
 
 **Home is what today contains; Collections is what the app contains.** Home
 shows only the collections the user has *committed* to and that fall on today,
-grouped under Today, Morning and Evening in that fixed order, as square tiles
-two to a row. A section with nothing in it is not rendered at all — no header,
-no placeholder — because a header over nothing is a promise the screen is not
-keeping. Committing happens on a collection's own page, opened from a row in
+as square tiles two to a row: today's first, then the morning's, then the
+evening's, in that fixed order. Committing happens on a collection's own page, opened from a row in
 one of the Collections tab's lists, which is where a collection is also copied, edited and deleted.
+
+**A card says which part of the day it is for; there are no headings.** Three
+headings cost the screen most of a row and split it into half-empty ones. So the
+tiles are one grid, a morning card carries a sun and a warm light, an evening
+card a moon and a dusky one, and a card tied to no time is plain. Settings
+chooses the light — none, a small corner (the default), a medium corner or a
+horizon — and the sun and moon stay whichever it is, because colour alone is not
+a label. `lib/theme/section_glow.dart` holds the lights, and
+`test/theme/section_glow_test.dart` keeps the words on top of them readable.
 
 **A selected segment is brick, not a tonal step.** Depth in this app is tonal
 and selection is not: a tonal step against a tonal surface is a difference you
@@ -259,8 +266,7 @@ whether it is due at all. Every day is the default and what almost every
 commitment is, so the day picker starts full and most people will never open
 it — it is there for the Friday reading of al-Kahf, and for the collections
 authored around a particular day of the week. A collection that does not fall on
-today is not on the screen at all: not a greyed-out tile, not an empty section,
-and not counted in the greeting's "one of four finished today". The days are a
+today is not on the screen at all: not a greyed-out tile, and not counted in the greeting's "one of four finished today". The days are a
 seven-bit mask on the commitment row, because a commitment is one row and a set
 of at most seven flags is not a relation worth joining.
 

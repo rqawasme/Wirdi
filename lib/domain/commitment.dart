@@ -18,8 +18,8 @@ enum DailySection {
 
   const DailySection(this.label);
 
-  /// The section header, and the wording of the choice offered when
-  /// committing. Sentence case like every other label in the app.
+  /// The wording of the choice offered when committing, and what a collection's
+  /// row and page call it. Home has no headings; its cards show it instead. Sentence case like every other label in the app.
   final String label;
 }
 

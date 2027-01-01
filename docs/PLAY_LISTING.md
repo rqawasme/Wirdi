@@ -22,7 +22,7 @@ search for.
 
 **Short description** (80 at most)
 
-> Daily wird, adhkar and Quran with a counter and a streak. Offline, no account.
+> Daily wird, adhkar, tasbih and a khatam of the Quran. Offline, no account.
 
 **Full description** (4000 at most)
 
@@ -33,7 +33,7 @@ search for.
 > THE WIRDS
 > Built in, each in Arabic with an English translation:
 > • The wird of Imam al-Nawawi
-> • The morning and evening adhkar
+> • The morning and evening adhkar, and the duas on waking
 > • al-Wird al-Latif of Imam al-Haddad, morning and evening
 > • Hizb al-Bahr of Imam al-Shadhili
 > • Hizb al-Nasr, of Imam al-Haddad and of Imam al-Shadhili
@@ -60,13 +60,19 @@ search for.
 > THE QURAN
 > • All 114 surahs in Uthmani script, with the Saheeh International translation
 >
+> A KHATAM
+> • Read the whole Quran, an ayah to a tap, with a daily goal you set
+> • See how many ayahs are left to the next surah, hizb and juz, and to the end
+> • Your place is kept on the home screen, with a daily reminder if you want one
+>
 > THE TRACKER
 > • Days in a row, a calendar, and the weeks behind you — or turn it off
 >
 > PRIVATE BY DESIGN
 > • No account, no ads, no tracking
 > • No internet access at all: nothing you do leaves your phone
-> • Light and dark themes, and Arabic and translation sizes you can adjust
+> • Light and dark themes, a morning and evening glow to choose, and Arabic and
+>   translation sizes you can adjust
 
 **Category** — Lifestyle. **Tags** — pick the religion and spirituality ones
 Play offers.
@@ -92,11 +98,11 @@ no debug banner.
 
 | # | Headline | Screen |
 | --- | --- | --- |
-| 1 | Your daily wird, waiting for you | Home: six commitments, three done |
+| 1 | Your daily wird, waiting for you | Home: a khatam under way, and the morning and evening cards in their light |
 | 2 | Tap anywhere to count | The wird player, part-way through a dhikr of ten |
 | 3 | The great litanies, built in | Collections → Premade collections |
 | 4 | On the days you choose | The commit sheet: al-Kahf on Fridays, with a reminder |
-| 5 | The Quran, verse by verse | Al-Fatiha in the reading view |
+| 5 | The whole Quran, an ayah at a time | The khatam reader at 13:28, twelve ayahs into a goal of twenty. Play takes eight at most, so this one shows the Quran too |
 | 6 | A tasbih for everything else | The tasbih, 22 of a goal of 33 |
 | 7 | See the days you kept | The tracker |
 | 8 | Private by design | The wird player in dark |
@@ -114,8 +120,9 @@ The same command writes a landscape version of each post to
 are for the website, not for Play.
 
 The headlines are in the file beside the screens they caption; change the
-copy there and rerun, rather than editing the PNGs. The home screen and the
-tracker read today's date, so a rerun on another day shows other days.
+copy there and rerun, rather than editing the PNGs. The app is
+shown on one fixed day, `shownOn` in that file, so a rerun changes only what the
+app draws differently.
 
 ## App content
 

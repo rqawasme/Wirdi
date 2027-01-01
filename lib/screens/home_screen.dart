@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/commitment.dart';
 import '../providers/home.dart';
 import '../providers/khatam.dart';
+import '../providers/settings.dart';
 import '../providers/tracker.dart';
 import '../routes.dart';
 import '../theme/theme.dart';
@@ -81,14 +82,14 @@ class _Home extends ConsumerWidget {
             ),
           )
         else
-          // Fixed order, and a section with nothing in it is not rendered at
-          // all — no header, no placeholder, no empty state of its own. A
-          // header over nothing is a promise the screen is not keeping.
-          for (final DailySection section in DailySection.values)
-            if (view.inSection(section)
-                case final List<CommittedCollection> tiles
-                when tiles.isNotEmpty)
-              _Section(section: section, tiles: tiles),
+          // One grid in a fixed order — today, morning, evening — and no
+          // headings: each card says which part of the day it is for.
+          _Tiles(
+            tiles: <CommittedCollection>[
+              for (final DailySection section in DailySection.values)
+                ...view.inSection(section),
+            ],
+          ),
       ],
     );
   }
@@ -226,58 +227,54 @@ class _Greeting extends StatelessWidget {
   ];
 }
 
-/// A header, then the tiles under it, two up.
-class _Section extends ConsumerWidget {
-  const _Section({required this.section, required this.tiles});
+/// Everything today holds, two up.
+///
+/// The parts of the day run on from each other, so an odd one out shares its
+/// row with the next part rather than leaving half a row empty.
+class _Tiles extends ConsumerWidget {
+  const _Tiles({required this.tiles});
 
-  final DailySection section;
   final List<CommittedCollection> tiles;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
-    final WirdiTypography type = theme.extension<WirdiTypography>()!;
+    final SectionGlow glow =
+        (ref.watch(settingsProvider).value ?? const WirdiSettings())
+            .sectionGlow;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            WirdiMetrics.space4,
-            WirdiMetrics.space5,
-            WirdiMetrics.space4,
-            WirdiMetrics.space3,
-          ),
-          child: Text(section.label, style: type.sectionHeader),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: WirdiMetrics.space4),
-          child: GridView.count(
-            // Inside a ListView: the grid is as tall as its rows and the page
-            // scrolls, rather than each section scrolling on its own.
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            crossAxisSpacing: WirdiMetrics.space3,
-            mainAxisSpacing: WirdiMetrics.space3,
-            childAspectRatio: CollectionTile.aspectRatio,
-            children: <Widget>[
-              for (final CommittedCollection tile in tiles)
-                CollectionTile(
-                  name: tile.name,
-                  nameArabic: tile.nameArabic,
-                  totalCount: tile.totalCount,
-                  doneCount: tile.doneCount,
-                  completedToday: tile.completedToday,
-                  week: tile.week,
-                  streak: tile.streak,
-                  streakUnit: _streakUnit(context, tile.days),
-                  onTap: () => _open(context, ref, tile),
-                ),
-            ],
-          ),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        WirdiMetrics.space4,
+        WirdiMetrics.space3,
+        WirdiMetrics.space4,
+        0,
+      ),
+      child: GridView.count(
+        // Inside a ListView: the grid is as tall as its rows and the page
+        // scrolls, rather than the grid scrolling on its own.
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 2,
+        crossAxisSpacing: WirdiMetrics.space3,
+        mainAxisSpacing: WirdiMetrics.space3,
+        childAspectRatio: CollectionTile.aspectRatio,
+        children: <Widget>[
+          for (final CommittedCollection tile in tiles)
+            CollectionTile(
+              name: tile.name,
+              nameArabic: tile.nameArabic,
+              totalCount: tile.totalCount,
+              doneCount: tile.doneCount,
+              completedToday: tile.completedToday,
+              week: tile.week,
+              streak: tile.streak,
+              streakUnit: _streakUnit(context, tile.days),
+              section: tile.section,
+              glow: glow,
+              onTap: () => _open(context, ref, tile),
+            ),
+        ],
+      ),
     );
   }
 
