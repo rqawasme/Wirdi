@@ -27,12 +27,13 @@
 ///     the phone. For the website, not for Play.
 ///
 /// Both are saved as 24-bit PNG with no alpha channel, which is what Play
-/// accepts. They are dated: the home screen and the tracker read today's date,
-/// so a rerun on another day gives other days.
+/// accepts. The app is shown on one fixed day, [shownOn], so a rerun gives the
+/// same pictures whenever it is run.
 library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -48,10 +49,17 @@ import 'package:wirdi/data/wirdi_data.dart';
 import 'package:wirdi/domain/domain.dart';
 import 'package:wirdi/providers/data_providers.dart';
 import 'package:wirdi/providers/settings.dart';
+import 'package:wirdi/providers/streak.dart';
 import 'package:wirdi/routes.dart';
 import 'package:wirdi/theme/theme.dart';
 import 'package:wirdi/widgets/bottom_nav.dart';
 import 'package:wirdi/wirdi_app.dart';
+
+/// The day, and the time on the status bar, the app is shown on.
+///
+/// A Friday, when al-Kahf is due, and far enough into its month for the
+/// tracker's calendar to have something in it.
+final DateTime shownOn = DateTime(2027, 1, 22, 5, 48);
 
 /// The phone the app is drawn on, in logical pixels.
 ///
@@ -198,7 +206,10 @@ class _Phone extends StatelessWidget {
     textDirection: TextDirection.ltr,
     children: <Widget>[
       ProviderScope(
-        overrides: <Override>[wirdiDataProvider.overrideWithValue(_shared!)],
+        overrides: <Override>[
+          wirdiDataProvider.overrideWithValue(_shared!),
+          clockProvider.overrideWithValue(() => shownOn),
+        ],
         child: const WirdiApp(),
       ),
       Positioned(
@@ -470,6 +481,7 @@ void main() {
     data = WirdiData(
       content: ContentDatabase.openReadOnly(File('content/build/content.db')),
       user: UserDatabase.memory(),
+      clock: () => shownOn,
     );
     _shared = data;
   });
@@ -481,13 +493,8 @@ void main() {
     const CollectionId nawawi = BuiltinCollectionId(2);
     const CollectionId morning = BuiltinCollectionId(3);
     const CollectionId evening = BuiltinCollectionId(4);
-    const CollectionId latif = BuiltinCollectionId(5);
     const CollectionId ratib = BuiltinCollectionId(21);
 
-    final UserCollectionId mulk = await data.collectionRepository.create(
-      'Surah al-Mulk',
-    );
-    await data.collectionRepository.addItem(mulk, const ContentRef.surah(67));
     final UserCollectionId kahf = await data.collectionRepository.create(
       'Surah al-Kahf',
       description: 'Read on Fridays.',
@@ -495,13 +502,11 @@ void main() {
     await data.collectionRepository.addItem(kahf, const ContentRef.surah(18));
 
     await data.userRepository.commit(nawawi, DailySection.today);
-    await data.userRepository.commit(mulk, DailySection.today);
     await data.userRepository.commit(
       morning,
       DailySection.morning,
       reminder: const ReminderTime(5, 30),
     );
-    await data.userRepository.commit(latif, DailySection.morning);
     await data.userRepository.commit(
       evening,
       DailySection.evening,
@@ -521,7 +526,7 @@ void main() {
     // the evening a little less, the longer wirds less again, and one week
     // mostly missed two months back. The run of days the greeting counts
     // ends three weeks ago, on a day nothing was kept.
-    final DateTime today = DateTime.now();
+    final DateTime today = shownOn;
     for (int back = 1; back < 100; back++) {
       final DateTime day = today.subtract(Duration(days: back));
       final bool lapsed = back >= 52 && back < 58;
@@ -537,19 +542,51 @@ void main() {
       if (back % 7 != 5 && back < 60) {
         await data.userRepository.logCompletion(nawawi, day);
       }
-      if (back % 3 != 0) await data.userRepository.logCompletion(latif, day);
       if (back % 6 == 0) await data.userRepository.logCompletion(ratib, day);
-      if (back % 5 != 0 && back < 30) {
-        await data.userRepository.logCompletion(mulk, day);
-      }
       if (day.weekday == DateTime.friday) {
         await data.userRepository.logCompletion(kahf, day);
       }
     }
 
+    // And a khatam, twelve ayahs into today's twenty and about to read "by the
+    // remembrance of Allah hearts are assured" (13:28). Read back from there to
+    // Al-Fatihah at a little over twenty a day, missing the same days.
+    final MushafIndex mushaf = await data.contentRepository.mushafIndex();
+    final int next = mushaf.entries.indexWhere(
+      (MushafEntry e) => e.surah == 13 && e.ayah == 28,
+    );
+    final Khatam khatam = await data.khatamRepository.start(dailyGoal: 20);
+    final List<KhatamDay> read = <KhatamDay>[
+      KhatamDay(
+        dateKey: dateKey(today),
+        from: next - 12,
+        to: next,
+        goal: khatam.dailyGoal,
+      ),
+    ];
+    for (int back = 1; read.last.from > 0; back++) {
+      if (back == 23 || (back >= 52 && back < 58)) continue;
+      final int to = read.last.from;
+      read.add(
+        KhatamDay(
+          dateKey: dateKey(today.subtract(Duration(days: back))),
+          from: math.max(0, to - 20 - back * 7 % 9),
+          to: to,
+          goal: khatam.dailyGoal,
+        ),
+      );
+    }
+    for (final KhatamDay day in read.reversed) {
+      await data.khatamRepository.savePlace(
+        khatam.id,
+        ayahsRead: day.to,
+        day: day,
+        finished: false,
+      );
+    }
+
     // Today: the morning kept, the day's wird done, the evening under way.
     await data.userRepository.logCompletion(morning, today);
-    await data.userRepository.logCompletion(latif, today);
     await data.userRepository.logCompletion(nawawi, today);
     final ResolvedCollection resolvedEvening = await data.collectionRepository
         .resolve(evening);
@@ -558,6 +595,7 @@ void main() {
         collectionId: evening,
         step: resolvedEvening.steps[2],
         currentCount: 64,
+        updatedAt: shownOn,
       ),
     );
 
@@ -614,6 +652,7 @@ void main() {
           collectionId: id,
           step: resolved.steps[stepIndex],
           currentCount: 0,
+          updatedAt: shownOn,
         ),
       );
       unawaited(
@@ -688,14 +727,9 @@ void main() {
     await tester.tap(find.text(WirdiTab.home.label));
     await settle(tester);
 
-    unawaited(
-      navigator().pushNamed<void>(
-        Routes.reading,
-        arguments: const ReadingArguments(surahNumber: 1),
-      ),
-    );
+    unawaited(navigator().pushNamed<void>(Routes.khatamReader));
     await settle(tester);
-    await keep('quran');
+    await keep('khatam');
     navigator().pop();
     await settle(tester);
 
@@ -749,10 +783,10 @@ void main() {
         wideHeadline: 'On the days\nyou choose',
       ),
       _Caption(
-        'quran',
-        'The Quran,\nverse by verse',
-        'All 114 surahs in Uthmani script, with\n'
-            'the Saheeh International translation.',
+        'khatam',
+        'The whole Quran,\nan ayah at a time',
+        'Set a daily goal, and your khatam\n'
+            'keeps your place to the last surah.',
       ),
       _Caption(
         'tasbih',
