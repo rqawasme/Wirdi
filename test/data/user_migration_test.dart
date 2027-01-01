@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
 import 'package:wirdi/data/content_database.dart';
 import 'package:wirdi/data/repositories/drift_collection_repository.dart';
+import 'package:wirdi/data/repositories/drift_khatam_repository.dart';
 import 'package:wirdi/data/repositories/drift_user_dhikr_repository.dart';
 import 'package:wirdi/data/repositories/drift_user_repository.dart';
 import 'package:wirdi/data/user_database.dart';
@@ -29,7 +30,7 @@ void main() {
   /// What [UserDatabase.schemaVersion] is, named once: every test here asserts
   /// that a database wound back reaches the current version, and a bump should
   /// be one edit rather than a dozen.
-  const int current = 7;
+  const int current = 9;
 
   late Directory dir;
   late File file;
@@ -459,5 +460,61 @@ void main() {
       expect(await migrateAndRead(), isEmpty);
       expect(versionOf(file), current);
     });
+  });
+
+  group('7 -> 8, the khatam', () {
+    Future<void> expectWorks() async {
+      final UserDatabase db = UserDatabase.openFile(file);
+      final DriftKhatamRepository khatams = DriftKhatamRepository(db);
+      expect(await khatams.active(), isNull);
+      final Khatam khatam = await khatams.start(dailyGoal: 20);
+      await khatams.savePlace(
+        khatam.id,
+        ayahsRead: 1,
+        day: KhatamDay(
+          dateKey: dateKey(DateTime.now()),
+          from: 0,
+          to: 1,
+          goal: 20,
+        ),
+        finished: false,
+      );
+      expect((await khatams.active())!.ayahsRead, 1);
+      await db.close();
+      expect(versionOf(file), current);
+    }
+
+    test('comes forward with none under way, and can start one', () async {
+      windBackTo(7, <String>[
+        'DROP TABLE khatam_days',
+        'DROP TABLE khatams',
+        "INSERT INTO commitments (collection_ref, section, days, sort_order, "
+            "created_at, updated_at) VALUES ('b:1', 'evening', 127, 1, 0, 0)",
+      ]);
+      expect(await migrateAndRead(), hasLength(1));
+      await expectWorks();
+    });
+
+    test('a run that failed part way through is safe to run twice', () async {
+      windBackTo(7, <String>['DROP TABLE khatam_days']);
+      await expectWorks();
+    });
+  });
+
+  test('8 -> 9 keeps a khatam and lets it be given a reminder', () async {
+    windBackTo(8, <String>[
+      'ALTER TABLE khatams DROP COLUMN reminder_minutes',
+      'INSERT INTO khatams (id, daily_goal, ayahs_read, started_at, '
+          "updated_at) VALUES ('k', 20, 169, 0, 0)",
+    ]);
+    final UserDatabase db = UserDatabase.openFile(file);
+    final DriftKhatamRepository khatams = DriftKhatamRepository(db);
+    final Khatam khatam = (await khatams.active())!;
+    expect(khatam.ayahsRead, 169);
+    expect(khatam.reminder, isNull);
+    await khatams.setReminder('k', const ReminderTime(6, 30));
+    expect((await khatams.active())!.reminder, const ReminderTime(6, 30));
+    await db.close();
+    expect(versionOf(file), current);
   });
 }

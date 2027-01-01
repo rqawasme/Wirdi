@@ -125,7 +125,7 @@ Two SQLite databases, kept separate. They are never joined in SQL; there is no
 |---|---|---|
 | Access | read-only | read-write |
 | Location | bundled asset, copied to app support on first run | app **documents** directory |
-| Contents | Quran, adhkar, sources, built-in collections | user collections, adhkar the user wrote, commitments, progress, completions, settings |
+| Contents | Quran, adhkar, sources, built-in collections | user collections, adhkar the user wrote, commitments, progress, completions, khatams, settings |
 | Updates | replaced wholesale on app update | migrated, never replaced |
 
 `user.db` is in the documents directory specifically so iOS iCloud backup and
@@ -140,7 +140,7 @@ lib/
     content_database.dart   read-only open, schema_version assertion
     user_database.dart
     collection_resolver.dart
-    repositories/           the four repository implementations
+    repositories/           the five repository implementations
     database_files.dart     path_provider and the asset copy — the platform seam
   domain/                   hand-written models and the repository interfaces
 ```
@@ -241,8 +241,8 @@ shows only the collections the user has *committed* to and that fall on today,
 grouped under Today, Morning and Evening in that fixed order, as square tiles
 two to a row. A section with nothing in it is not rendered at all — no header,
 no placeholder — because a header over nothing is a promise the screen is not
-keeping. Committing happens on a collection's own page, opened from a row on the
-Collections tab, which is where a collection is also copied, edited and deleted.
+keeping. Committing happens on a collection's own page, opened from a row in
+one of the Collections tab's lists, which is where a collection is also copied, edited and deleted.
 
 **A selected segment is brick, not a tonal step.** Depth in this app is tonal
 and selection is not: a tonal step against a tonal surface is a difference you
@@ -688,19 +688,54 @@ columns. The form asks both questions at once, and a rename that lands while the
 description it was written alongside does not is worse than a refusal. Emptying
 the field clears it, which is the only way there is to take one off.
 
-**The Collections tab is two shelves, and a row is one tap.** It was three
-stacked lists — the user's collections, a row for the user's adhkar, and the
-built-ins — and every collection row carried four icon buttons: contents,
-recite, commit, and a menu for the rest. Nobody could say which icon was which
-without long-pressing for a tooltip, and whether something was on Home was the
-difference between a filled house and an outlined one.
+**The Collections tab is tiles, one for each kind of thing the app contains.**
+**Premade collections** is what the app ships, with a search field over it
+matching English and Arabic names alike. **Your collections** is what the user
+made, and where a new one is made. **Your adhkar** is the duas they wrote.
+**Khatam** is the reading of the whole Quran, and shows where it has got to. Each
+is a page of its own that does only its own job, and each tile says how many of
+its kind are on Home — or, when there are none to count, what to do about it.
 
-Now a switch at the top picks the **Library**, which is what the app ships, or
-**Yours**, which is what the user made: their collections, and the way through
-to their adhkar. The tab opens on Yours once there is anything in it and on the
-Library before, and making a collection or a copy turns it to Yours, so the
-thing just made is in front of whoever made it. The Library has a search field
-over it, matching English and Arabic names alike.
+It was one long list, and then two shelves behind a switch, and both had the
+same trouble: everything the app contains on one screen, with a search field, a
+switch and a + menu all competing over it. The tiles cost one more tap, on a tab
+that is for setting a day up rather than for getting through it.
+
+Making a copy of a premade collection opens it in the editor with Your
+collections behind it, so the thing just made is in front of whoever made it.
+
+**A khatam is one pass through the Quran, an ayah to a tap.** It is not a
+collection: a collection is finished in a sitting and comes round again, and
+this takes months. So it has its own page, its own tables (`khatams` and
+`khatam_days`) and its own place, separate from where free reading was left.
+There is one at a time, it always starts from Al-Fatihah, and ending it ends it.
+
+The only thing to decide is a daily goal, and the goal is a least amount. A
+short day adds nothing to the next and a long one takes nothing off it, and
+reaching the goal interrupts nothing: the line at the top changes and the next
+ayah is already there. Under the ayah are the ayahs left to the next surah,
+hizb, juz and the end, counting the one on the screen.
+
+A day is stored as the stretch it covered, from and to, so going back over an
+ayah does not count it twice, and with the goal it was read under, so a new goal
+does not change what earlier days were. Every tap is written as it lands.
+
+Adding it to Home is what starts it, and removing it from Home ends it, after
+asking. While it is on, Home has a card for it under the greeting, above the
+parts of the day because it belongs to none of them; the card opens the next
+ayah, and a day that reached the goal counts in "two of five finished today". It
+can have a reminder, every day at one time, which stays quiet on a day the goal
+has already been reached.
+
+On the Tracker it is a choice in the picker, with its place, the days the goal
+was reached, and the ayahs read on each of the last seven. Those days count under
+Everything too: `completionDates` is a union of the two. It has no due rule, so a
+day without it is not a miss. The days of a khatam that has ended or been
+finished are kept.
+
+After the last ayah the reader says so and offers to start again. **The dua for
+completing the Quran is not there yet**: its text has to be sourced first, and
+it goes in `_Finished` in `lib/screens/khatam_reader_screen.dart`.
 
 A row is the names, the item count, today's state, and — in brick, in words —
 whether it is on Home and when: "On Home · Evening · Fridays". Tapping it opens
@@ -714,9 +749,9 @@ case, final.
 
 **A series is one row.** Dala'il al-Khayrat is eleven collections — seven daily
 parts and the opening, intention, closing and completion supplications — and as
-eleven rows it was half the Library, the same name over and over. Each of its
+eleven rows it was half the list, the same name over and over. Each of its
 files now names the series it belongs to and, for the seven daily parts, its
-weekday (see `content/README.md`), and the Library draws the eleven as one row,
+weekday (see `content/README.md`), and the premade list draws the eleven as one row,
 the same shape as every row around it: the name once, "11 parts", and On Home
 when any of them is. It opens a page of the parts in the order they are said —
 the opening and the intention, the seven days, the closing and the completion —
@@ -864,10 +899,8 @@ the content build's job. A dhikr with no translation is found by its Arabic, and
 read out by it too: `DhikrRow`'s screen-reader label falls back to the Arabic,
 which leaves a reader with no Arabic voice exactly where a sighted reader is.
 
-**"Your adhkar" is on the Yours shelf of the Collections tab**, under the
-user's own collections. Not a fifth tab — four is the ceiling — and not a second
-icon in the app bar, whose one collections-only action is already the + that
-makes a collection or a dhikr. A dhikr
+**"Your adhkar" is a tile on the Collections tab**, beside the user's own
+collections. Not a fifth tab — four is the ceiling. A dhikr
 is edited and deleted from that screen and nowhere else: a collection *names*
 its adhkar without owning them, and offering "delete this dhikr" from inside one
 collection would be offering, from there, to change another.

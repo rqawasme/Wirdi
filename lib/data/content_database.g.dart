@@ -3493,6 +3493,21 @@ abstract class _$ContentDatabase extends GeneratedDatabase {
     ).asyncMap(ayahs.mapFromRow);
   }
 
+  Selectable<MushafIndexResult> mushafIndex() {
+    return customSelect(
+      'SELECT surah_number, ayah_number, juz, hizb FROM ayahs ORDER BY id',
+      variables: [],
+      readsFrom: {ayahs},
+    ).map(
+      (QueryRow row) => MushafIndexResult(
+        surahNumber: row.read<int>('surah_number'),
+        ayahNumber: row.read<int>('ayah_number'),
+        juz: row.read<int>('juz'),
+        hizb: row.read<int>('hizb'),
+      ),
+    );
+  }
+
   Selectable<DhikrRow> dhikrById({required int id}) {
     return customSelect(
       'SELECT * FROM adhkar WHERE id = ?1',
@@ -5298,4 +5313,17 @@ class $ContentDatabaseManager {
   $CollectionItemsTableManager get collectionItems =>
       $CollectionItemsTableManager(_db, _db.collectionItems);
   $MetaTableManager get meta => $MetaTableManager(_db, _db.meta);
+}
+
+class MushafIndexResult {
+  final int surahNumber;
+  final int ayahNumber;
+  final int juz;
+  final int hizb;
+  MushafIndexResult({
+    required this.surahNumber,
+    required this.ayahNumber,
+    required this.juz,
+    required this.hizb,
+  });
 }

@@ -56,6 +56,13 @@ final Provider<UserDhikrRepository> userDhikrRepositoryProvider =
       name: 'userDhikrRepository',
     );
 
+/// The reading of the whole Quran under way, over `user.db`.
+final Provider<KhatamRepository> khatamRepositoryProvider =
+    Provider<KhatamRepository>(
+      (Ref ref) => ref.watch(wirdiDataProvider).khatamRepository,
+      name: 'khatamRepository',
+    );
+
 /// Progress, completions, reading position and settings.
 final Provider<UserRepository> userRepositoryProvider =
     Provider<UserRepository>(

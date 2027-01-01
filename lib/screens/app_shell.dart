@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers/khatam.dart';
 import '../providers/reminders.dart';
 import '../reminders/reminder_plan.dart';
 import '../routes.dart';
 import '../widgets/bottom_nav.dart';
 import '../widgets/voussoir_stripe.dart';
-import 'collection_actions.dart';
 import 'collections_screen.dart';
 import 'home_screen.dart';
 import 'tasbih_screen.dart';
@@ -22,8 +22,7 @@ import 'tracker_screen.dart';
 ///
 /// The four bodies are kept alive in an [IndexedStack] rather than rebuilt on
 /// each switch, which is what gives each tab its own scroll position: coming
-/// back to Collections half way down the list should land half way down the
-/// list.
+/// back to the Tracker half way down it should land half way down it.
 ///
 /// It is also what keeps the reminders laid out, since it is the one widget
 /// alive for as long as the app is: it holds [reminderSyncProvider] open, asks
@@ -39,9 +38,6 @@ class AppShell extends ConsumerStatefulWidget {
   @override
   ConsumerState<AppShell> createState() => _AppShellState();
 }
-
-/// What the Collections tab's + can make.
-enum _NewThing { collection, dhikr }
 
 class _AppShellState extends ConsumerState<AppShell> {
   late WirdiTab _active = widget.initialTab;
@@ -67,7 +63,12 @@ class _AppShellState extends ConsumerState<AppShell> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.invalidate(reminderSyncProvider),
+      onResume: () {
+        ref.invalidate(reminderSyncProvider);
+        // Its count is today's, and today may have changed. Home is rebuilt
+        // with it.
+        ref.invalidate(khatamProvider);
+      },
     );
     _reminderTaps = ref
         .read(reminderSchedulerProvider)
@@ -115,36 +116,6 @@ class _AppShellState extends ConsumerState<AppShell> {
       appBar: AppBar(
         title: Text(_title),
         actions: <Widget>[
-          // New collections are made on the Collections tab and nowhere else:
-          // it is the tab about what the app contains, and Home is the tab
-          // about what today contains.
-          //
-          // A menu rather than a button: the adhkar the user writes live on
-          // the same tab, and the + is where somebody looks to make one.
-          if (_active == WirdiTab.collections)
-            PopupMenuButton<_NewThing>(
-              icon: const Icon(Icons.add),
-              tooltip: 'New',
-              onSelected: (_NewThing thing) => switch (thing) {
-                _NewThing.collection => newCollection(context, ref),
-                // The form refreshes what a save touches on its own way out.
-                _NewThing.dhikr => Navigator.pushNamed(
-                  context,
-                  Routes.dhikrEdit,
-                ),
-              },
-              itemBuilder: (BuildContext context) =>
-                  const <PopupMenuEntry<_NewThing>>[
-                    PopupMenuItem<_NewThing>(
-                      value: _NewThing.collection,
-                      child: Text('New collection'),
-                    ),
-                    PopupMenuItem<_NewThing>(
-                      value: _NewThing.dhikr,
-                      child: Text('Write a dhikr'),
-                    ),
-                  ],
-            ),
           IconButton(
             icon: const Icon(Icons.menu_book_outlined),
             tooltip: 'Quran',

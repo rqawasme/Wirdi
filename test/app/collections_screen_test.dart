@@ -6,19 +6,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wirdi/data/content_database.dart' show CollectionsCompanion;
 import 'package:wirdi/data/wirdi_data.dart';
 import 'package:wirdi/domain/domain.dart';
-import 'package:wirdi/providers/collections.dart';
 import 'package:wirdi/providers/data_providers.dart';
 import 'package:wirdi/routes.dart';
 import 'package:wirdi/screens/collection_contents_screen.dart';
 import 'package:wirdi/screens/collection_series_screen.dart';
 import 'package:wirdi/screens/collections_screen.dart';
+import 'package:wirdi/screens/premade_collections_screen.dart';
+import 'package:wirdi/screens/your_collections_screen.dart';
 import 'package:wirdi/theme/theme.dart';
 import 'package:wirdi/widgets/collection_row.dart';
 import 'package:wirdi/widgets/collection_series_row.dart';
 
 import '../support/fixtures.dart';
 
-/// The collections list: what a row says, and where it goes.
+/// The Collections tab's tiles, and the lists of collections behind two of
+/// them: what a row says, and where it goes.
 void main() {
   late TestDatabases dbs;
   late WirdiData data;
@@ -42,6 +44,7 @@ void main() {
     WidgetTester tester, {
     bool withRouter = false,
     TextScaler textScaler = TextScaler.noScaling,
+    Widget screen = const PremadeCollectionsScreen(),
   }) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
@@ -52,11 +55,9 @@ void main() {
         overrides: <Override>[wirdiDataProvider.overrideWithValue(data)],
         child: MaterialApp(
           theme: WirdiTheme.light(),
-          // The body on its own for what a row says, and the whole shell for
-          // where a row goes. CollectionsScreen has no Scaffold of its own any
-          // more — the app bar and the navigation bar belong to AppShell — so
-          // the bare pump supplies one.
-          home: withRouter ? null : const Scaffold(body: CollectionsScreen()),
+          // The page on its own for what a row says, and the whole shell for
+          // where a row goes.
+          home: withRouter ? null : screen,
           onGenerateRoute: withRouter ? WirdiRouter.onGenerateRoute : null,
           initialRoute: withRouter ? Routes.shell : null,
           builder: (BuildContext context, Widget? child) => MediaQuery(
@@ -68,8 +69,10 @@ void main() {
     );
     await settle(tester);
     if (withRouter) {
-      // The shell opens on Home. The collections list is a tab away.
+      // The shell opens on Home. The premade list is a tab and a tile away.
       await tester.tap(find.text('Collections'));
+      await settle(tester);
+      await tester.tap(find.text('Premade collections'));
       await settle(tester);
     }
   }
@@ -267,56 +270,129 @@ void main() {
     expect(find.textContaining('On Home · Evening · Fridays'), findsOneWidget);
   });
 
-  group('the two shelves', () {
-    testWidgets('opens on the Library before anything of the user\'s own', (
+  group('the tiles', () {
+    // CollectionsScreen has no Scaffold of its own: the app bar and the
+    // navigation bar belong to AppShell.
+    const Widget tab = Scaffold(body: CollectionsScreen());
+
+    testWidgets('are what the tab opens on, and no list', (
       WidgetTester tester,
     ) async {
-      await pumpList(tester);
+      await pumpList(tester, screen: tab);
 
-      final SegmentedButton<CollectionShelf> shelves = tester.widget(
-        find.byType(SegmentedButton<CollectionShelf>),
+      expect(find.text('Premade collections'), findsOneWidget);
+      expect(find.text('Your collections'), findsOneWidget);
+      expect(find.text('Your adhkar'), findsOneWidget);
+      expect(find.byType(CollectionRow), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('invite, rather than count to zero', (
+      WidgetTester tester,
+    ) async {
+      await pumpList(tester, screen: tab);
+
+      expect(find.text('Make your own'), findsOneWidget);
+      expect(find.text('Write your own'), findsOneWidget);
+      expect(find.text('None on Home'), findsOneWidget);
+    });
+
+    testWidgets('say how many are on Home, each for its own kind', (
+      WidgetTester tester,
+    ) async {
+      final UserCollectionId mine = await dbs.collectionRepository().create(
+        'Mine',
       );
-      expect(shelves.selected, <CollectionShelf>{CollectionShelf.library});
-      expect(find.text('PLACEHOLDER collection 1 english'), findsOneWidget);
+      await dbs.userRepository().commit(mixed, DailySection.morning);
+      await dbs.userRepository().commit(
+        const BuiltinCollectionId(simpleCollectionId),
+        DailySection.today,
+      );
+      await dbs.userRepository().commit(mine, DailySection.today);
+
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await pumpList(tester, screen: tab);
+
+      expect(
+        find.bySemanticsLabel(
+          'Premade collections, Morning, evening and the litanies, 2 on Home',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Your collections, Ones you put together, 1 on Home',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
     });
 
-    testWidgets('and on Yours once there is something', (
+    testWidgets('count what is yours when none of it is on Home', (
       WidgetTester tester,
     ) async {
       await dbs.collectionRepository().create('Mine');
+      await pumpList(tester, screen: tab);
 
-      await pumpList(tester);
-
-      expect(find.text('Mine'), findsOneWidget);
-      // The built-ins are a tap away rather than under the user's own.
-      expect(find.text('PLACEHOLDER collection 1 english'), findsNothing);
+      expect(find.text('1 collection'), findsOneWidget);
     });
 
-    testWidgets('Yours holds the user\'s collections and adhkar', (
+    testWidgets('are each one button a screen reader can press', (
       WidgetTester tester,
     ) async {
-      await pumpList(tester);
-      await tester.tap(find.text('Yours'));
-      await settle(tester);
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await pumpList(tester, screen: tab);
 
-      expect(find.text('Nothing of your own yet'), findsOneWidget);
-      expect(find.text('None written yet'), findsOneWidget);
-      expect(find.text('Write a dhikr'), findsOneWidget);
-      expect(find.text('PLACEHOLDER collection 1 english'), findsNothing);
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(
+            'Your adhkar, Ones you wrote yourself, Write your own',
+          ),
+        ),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      semantics.dispose();
     });
 
-    testWidgets('a new collection is offered at the foot of the user\'s own', (
+    testWidgets('go one to a row when the text is large', (
       WidgetTester tester,
     ) async {
-      await dbs.collectionRepository().create('Mine');
+      await pumpList(
+        tester,
+        screen: tab,
+        textScaler: const TextScaler.linear(2),
+      );
 
-      await pumpList(tester);
-
-      expect(find.widgetWithText(TextButton, 'New collection'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getTopLeft(find.text('Premade collections')).dx,
+        tester.getTopLeft(find.text('Your collections')).dx,
+      );
     });
   });
 
-  group('searching the library', () {
+  group('your collections', () {
+    testWidgets('hold the user\'s own and none of the premade', (
+      WidgetTester tester,
+    ) async {
+      await dbs.collectionRepository().create('Mine');
+      await pumpList(tester, screen: const YourCollectionsScreen());
+
+      expect(find.text('Mine'), findsOneWidget);
+      expect(find.text('PLACEHOLDER collection 1 english'), findsNothing);
+      expect(find.widgetWithText(TextButton, 'New collection'), findsOneWidget);
+    });
+
+    testWidgets('are not among the premade', (WidgetTester tester) async {
+      await dbs.collectionRepository().create('Mine');
+      await pumpList(tester);
+
+      expect(find.text('Mine'), findsNothing);
+      expect(find.text('PLACEHOLDER collection 1 english'), findsOneWidget);
+    });
+  });
+
+  group('searching the premade collections', () {
     testWidgets('narrows the list to what matches', (
       WidgetTester tester,
     ) async {
@@ -334,7 +410,7 @@ void main() {
       await settle(tester);
 
       expect(
-        find.text('Nothing in the library matches “nothing like it”.'),
+        find.text('No premade collection matches “nothing like it”.'),
         findsOneWidget,
       );
     });

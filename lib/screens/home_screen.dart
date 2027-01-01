@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/commitment.dart';
 import '../providers/home.dart';
+import '../providers/khatam.dart';
 import '../providers/tracker.dart';
 import '../routes.dart';
 import '../theme/theme.dart';
 import '../widgets/collection_tile.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/failure_screen.dart';
+import '../widgets/khatam_card.dart';
 import '../widgets/weekday_name.dart';
 
 /// What the user committed to today, how far through each commitment they are,
@@ -31,7 +33,10 @@ class HomeScreen extends ConsumerWidget {
           error: error,
           stackTrace: stackTrace,
         ),
-      AsyncData(:final HomeView value) => _Home(view: value),
+      // By its value rather than by AsyncData: what it is built from is read
+      // again on every return to this tab, and the page should not blink out to
+      // a spinner and lose its scroll while it is.
+      AsyncValue<HomeView>(:final HomeView value?) => _Home(view: value),
       _ => const Center(child: CircularProgressIndicator()),
     };
   }
@@ -48,6 +53,23 @@ class _Home extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: WirdiMetrics.space6),
       children: <Widget>[
         _Greeting(view: view),
+        // Above the parts of the day, belonging to none of them. Only when
+        // there is one: a khatam is turned on, like everything here.
+        if (view.khatam case final KhatamSummary khatam)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              WirdiMetrics.space4,
+              WirdiMetrics.space3,
+              WirdiMetrics.space4,
+              0,
+            ),
+            child: KhatamCard(
+              khatam: khatam,
+              // Nothing to refresh on the way back: the reader does that as it
+              // goes, wherever it was opened from.
+              onTap: () => Navigator.pushNamed(context, Routes.khatamReader),
+            ),
+          ),
         if (view.isEmpty)
           const Padding(
             padding: EdgeInsets.only(top: WirdiMetrics.space6),
@@ -125,7 +147,7 @@ class _Greeting extends StatelessWidget {
   static String _day(HomeView view) {
     final StringBuffer line = StringBuffer(_streak(view.streak));
     if (!view.isEmpty) {
-      line.write(' ${_finished(view.finishedToday, view.committed.length)}');
+      line.write(' ${_finished(view.finishedToday, view.total)}');
     }
     return line.toString();
   }

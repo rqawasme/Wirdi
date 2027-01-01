@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'adhkar.dart';
 import 'collections.dart';
 import 'editing.dart';
+import 'khatam.dart';
+import 'tracker.dart';
 
 /// Everything a write to what the user owns can have made stale, refreshed in
 /// one call.
@@ -42,4 +44,15 @@ void refreshAfterUserWrite(ProviderContainer container) {
     ..invalidate(collectionListingsProvider)
     ..invalidate(userAdhkarProvider)
     ..invalidate(userDhikrUsageProvider);
+}
+
+/// Everything a write to the khatam can have made stale: its place wherever
+/// that is shown, and the days kept, which a day's goal being reached adds to.
+///
+/// Home and the reminders follow from these two, by watching them. The
+/// container, and before the await, for the reasons [refreshAfterUserWrite]
+/// gives.
+void refreshAfterKhatamWrite(ProviderContainer container) {
+  container.invalidate(khatamProvider);
+  container.read(completionsRevisionProvider.notifier).bump();
 }

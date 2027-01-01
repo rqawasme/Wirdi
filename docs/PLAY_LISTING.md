@@ -94,7 +94,7 @@ no debug banner.
 | --- | --- | --- |
 | 1 | Your daily wird, waiting for you | Home: six commitments, three done |
 | 2 | Tap anywhere to count | The wird player, part-way through a dhikr of ten |
-| 3 | The great litanies, built in | Collections → Library |
+| 3 | The great litanies, built in | Collections → Premade collections |
 | 4 | On the days you choose | The commit sheet: al-Kahf on Fridays, with a reminder |
 | 5 | The Quran, verse by verse | Al-Fatiha in the reading view |
 | 6 | A tasbih for everything else | The tasbih, 22 of a goal of 33 |

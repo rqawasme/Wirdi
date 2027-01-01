@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/collection.dart';
 import '../domain/collection_id.dart';
 import '../domain/commitment.dart';
+import '../domain/khatam.dart';
 import '../domain/repositories.dart';
 import '../reminders/reminder_plan.dart';
 import '../reminders/reminder_scheduler.dart';
 import 'collections.dart';
 import 'data_providers.dart';
 import 'home.dart';
+import 'khatam.dart';
 import 'settings.dart';
 import 'streak.dart';
 import 'tracker.dart';
@@ -56,6 +58,9 @@ final FutureProvider<List<PlannedReminder>> reminderSyncProvider =
       final Future<List<CollectionListing>> listings = ref.watch(
         collectionListingsProvider.future,
       );
+      final Future<KhatamSummary?> khatamSummary = ref.watch(
+        khatamSummaryProvider.future,
+      );
       // Finishing a wird on the Home tab bumps this rather than refreshing the
       // collection list, and a wird finished today is not reminded of today.
       ref.watch(completionsRevisionProvider);
@@ -63,6 +68,7 @@ final FutureProvider<List<PlannedReminder>> reminderSyncProvider =
       final bool on = await enabled;
       final Map<CollectionId, Commitment> committed = await commitments;
       final List<CollectionListing> listed = await listings;
+      final KhatamSummary? khatam = await khatamSummary;
 
       List<PlannedReminder> plan = const <PlannedReminder>[];
       if (on) {
@@ -79,6 +85,14 @@ final FutureProvider<List<PlannedReminder>> reminderSyncProvider =
             for (final CollectionListing l in listed) l.summary.id: l.summary,
           },
           completedToday: completedToday,
+          khatam: switch (khatam) {
+            KhatamSummary(
+              khatam: Khatam(reminder: final ReminderTime time),
+              :final bool goalReached,
+            ) =>
+              (time: time, doneToday: goalReached),
+            _ => null,
+          },
           now: now,
         );
       }

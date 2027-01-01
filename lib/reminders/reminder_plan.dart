@@ -25,13 +25,14 @@ const int maxPendingReminders = 64;
 @immutable
 final class PlannedReminder {
   const PlannedReminder({
-    required this.collectionId,
+    this.collectionId,
     required this.at,
     required this.title,
     this.body,
   });
 
-  final CollectionId collectionId;
+  /// The collection it is about, or null when it is about the khatam.
+  final CollectionId? collectionId;
 
   /// Local time.
   final DateTime at;
@@ -52,7 +53,8 @@ final class PlannedReminder {
   int get hashCode => Object.hash(collectionId, at, title, body);
 
   @override
-  String toString() => 'PlannedReminder(${collectionId.canonical} $at)';
+  String toString() =>
+      'PlannedReminder(${collectionId?.canonical ?? 'khatam'} $at)';
 }
 
 /// What a reminder says.
@@ -63,6 +65,10 @@ final class PlannedReminder {
 /// panel for why that line is held everywhere.
 String reminderTitle(CollectionSummary collection) =>
     'Time for ${collection.name}';
+
+/// What the khatam's says, in the same words. No count and no place: neither is
+/// known yet for the days ahead.
+const String khatamReminderTitle = 'Time for your khatam';
 
 /// Every reminder due in the [days] days from [now], soonest first, at most
 /// [limit] of them.
@@ -77,11 +83,15 @@ String reminderTitle(CollectionSummary collection) =>
 /// - it is for today and the collection was already completed today — the
 ///   point of laying reminders out one day at a time. [completedToday] is the
 ///   collections finished on [now]'s local day.
+///
+/// [khatam] is the khatam's own time, every day, and whether today's goal has
+/// been reached already; null when there is none or it has no reminder.
 List<PlannedReminder> planReminders({
   required Iterable<Commitment> commitments,
   required Map<CollectionId, CollectionSummary> collections,
   required Set<CollectionId> completedToday,
   required DateTime now,
+  ({ReminderTime time, bool doneToday})? khatam,
   int days = reminderHorizonDays,
   int limit = maxPendingReminders,
 }) {
@@ -100,6 +110,20 @@ List<PlannedReminder> planReminders({
     // Calendar arithmetic rather than adding 24-hour durations, which lands an
     // hour off across a daylight-saving change.
     final DateTime date = DateTime(now.year, now.month, now.day + offset);
+    if (khatam case (
+      :final ReminderTime time,
+      :final bool doneToday,
+    ) when !(offset == 0 && doneToday) && time.on(date).isAfter(now)) {
+      planned.add((
+        PlannedReminder(
+          at: time.on(date),
+          title: khatamReminderTitle,
+          body: 'ختمة',
+        ),
+        // Ahead of every commitment, as its card is on Home.
+        -1,
+      ));
+    }
     for (final (Commitment c, CollectionSummary collection, ReminderTime time)
         in reminded) {
       if (!c.fallsOn(date)) continue;

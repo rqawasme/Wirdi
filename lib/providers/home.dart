@@ -11,6 +11,7 @@ import '../domain/repositories.dart';
 import '../domain/tracker_stats.dart';
 import 'collections.dart';
 import 'data_providers.dart';
+import 'khatam.dart';
 import 'streak.dart';
 
 /// How many marks a card's week strip shows: the last this-many days the
@@ -100,11 +101,16 @@ final class HomeView {
     required this.committed,
     required this.streak,
     required this.today,
+    this.khatam,
   });
 
   /// Every commitment, in the order it was committed. Sections are cut out of
   /// this in [inSection]; the order inside one is the order here.
   final List<CommittedCollection> committed;
+
+  /// The khatam under way, or null when there is none and Home says nothing
+  /// about one.
+  final KhatamSummary? khatam;
 
   /// Consecutive days up to today on which anything was completed.
   final int streak;
@@ -124,10 +130,14 @@ final class HomeView {
 
   /// Nothing committed anywhere. The greeting still shows; the sections are
   /// replaced by one empty state for the whole screen.
-  bool get isEmpty => committed.isEmpty;
+  bool get isEmpty => committed.isEmpty && khatam == null;
+
+  /// How many things today holds, the khatam being one of them.
+  int get total => committed.length + (khatam == null ? 0 : 1);
 
   int get finishedToday =>
-      committed.where((CommittedCollection c) => c.completedToday).length;
+      committed.where((CommittedCollection c) => c.completedToday).length +
+      (khatam?.goalReached ?? false ? 1 : 0);
 }
 
 /// The home screen's data: today's committed collections, resolved, plus the
@@ -156,6 +166,7 @@ final FutureProvider<HomeView> homeViewProvider = FutureProvider<HomeView>((
   // is exactly how a rename came to leave a stale name on the home screen: the
   // two tabs are alive at once in the shell, so Home is never refreshed by
   // being returned to.
+  final Future<KhatamSummary?> khatam = ref.watch(khatamSummaryProvider.future);
   await ref.watch(collectionListingsProvider.future);
 
   final DateTime today = ref.watch(clockProvider)();
@@ -216,6 +227,7 @@ final FutureProvider<HomeView> homeViewProvider = FutureProvider<HomeView>((
 
   return HomeView(
     committed: List<CommittedCollection>.unmodifiable(committed),
+    khatam: await khatam,
     streak: await user.currentStreak(),
     today: today,
   );

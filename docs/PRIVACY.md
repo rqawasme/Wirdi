@@ -17,6 +17,7 @@ Everything you do in Wirdi is kept in a database on your own phone:
 
 - the collections you commit to, create or edit, and the adhkar you write;
 - your progress through them, the days you completed them, and your streak;
+- your place in a khatam, its daily goal, and how much you read each day;
 - your settings, such as text size, theme and whether the translation is shown;
 - the reminder times you set, if you set any.
 
@@ -31,9 +32,9 @@ use it.
 
 ## Reminders
 
-If you turn on a reminder for a collection, Wirdi asks your phone for
+If you turn on a reminder for a collection or a khatam, Wirdi asks your phone for
 permission to show notifications — then, and not before. Reminders are local
-notifications: Wirdi gives your phone the time and the name of the collection,
+notifications: Wirdi gives your phone the time and the name of what it is for,
 and your phone shows it when the time comes. Nothing is sent anywhere to make
 that happen. On Android the app also asks to be told when the phone restarts,
 which is what lets a reminder survive the restart; that permission grants no

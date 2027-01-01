@@ -228,20 +228,125 @@ void main() {
       await shoot(tester, name);
     }
 
-    // Yours, which is where the tab opens once the user has made something;
-    // then the Library, with Dala'il al-Khayrat as one row; then its page of
-    // parts, and one part's own page, which is where the actions are.
+    // The tiles; then the premade collections, with Dala'il al-Khayrat as one
+    // row; then its page of parts, and one part's own page, which is where the
+    // actions are; then the user's own collections.
     await openTab(WirdiTab.collections, '01b-collections');
-    await tester.tap(find.text('Library'));
+
+    // The khatam: before one, its page, and the reader in its ordinary state,
+    // past the goal, and on an ayah of sajdah.
+    await tester.tap(find.text('Khatam'));
     await settle(tester);
-    await shoot(tester, '01b0-library');
+    await shoot(tester, '01c-khatam-start');
+    await tester.tap(find.text('Add to Home'));
+    await settle(tester);
+    Future<void> readTo(int from, int to) async {
+      final Khatam khatam = (await data.khatamRepository.active())!;
+      await data.khatamRepository.savePlace(
+        khatam.id,
+        ayahsRead: to,
+        day: KhatamDay(
+          dateKey: dateKey(DateTime.now()),
+          from: from,
+          to: to,
+          goal: khatam.dailyGoal,
+        ),
+        finished: false,
+      );
+    }
+
+    for (final (int from, int to, String name) in <(int, int, String)>[
+      (160, 169, '01c-khatam-reading'),
+      (160, 189, '01c-khatam-past-goal'),
+      (1150, 1159, '01c-khatam-sajdah'),
+      (0, 147, '01c-khatam-juz'),
+    ]) {
+      await readTo(from, to);
+      await tester.tap(
+        find.textContaining(RegExp('^(Start|Continue) reading')),
+      );
+      await settle(tester);
+      if (name.endsWith('juz')) {
+        await tester.tap(find.bySemanticsLabel(RegExp('^Next ayah')));
+        await settle(tester);
+      }
+      await shoot(tester, name);
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
+    }
+    await shoot(tester, '01c-khatam-page');
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    await shoot(tester, '01c-khatam-tile');
+
+    // Home with it on, part-way and past the goal; the tracker's view of it,
+    // over a week with one short day; and the end.
+    final Khatam running = (await data.khatamRepository.active())!;
+    int at = 0;
+    for (final (int back, int read) in <(int, int)>[
+      (6, 24), (5, 20), (4, 20), (3, 31), (2, 12), (1, 25), (0, 9), //
+    ]) {
+      await data.khatamRepository.savePlace(
+        running.id,
+        ayahsRead: at + read,
+        day: KhatamDay(
+          dateKey: dateKeyDaysBefore(DateTime.now(), back),
+          from: at,
+          to: at + read,
+          goal: 20,
+        ),
+        finished: false,
+      );
+      at += read;
+    }
+    Future<void> backHome() async {
+      // Through the reader and out: the way the count gets refreshed.
+      await tester.tap(find.textContaining('Continue at'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
+    }
+
+    await tester.tap(find.text(WirdiTab.home.label));
+    await settle(tester);
+    await backHome();
+    await shoot(tester, '01d-home-khatam');
+    await tester.tap(find.text(WirdiTab.tracker.label));
+    await settle(tester);
+    await tester.tap(find.text('Everything'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Khatam'));
+    await settle(tester);
+    await shoot(tester, '01d-tracker-khatam');
+    await tester.tap(find.text('Khatam').last);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Everything'));
+    await settle(tester);
+    await readTo(at - 9, at + 20);
+    await tester.tap(find.text(WirdiTab.home.label));
+    await settle(tester);
+    await backHome();
+    await shoot(tester, '01d-home-khatam-done');
+    await readTo(6200, 6235);
+    await tester.tap(find.textContaining('Continue at'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Next ayah')));
+    await settle(tester);
+    await shoot(tester, '01d-khatam-finished');
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    await tester.tap(find.text(WirdiTab.collections.label));
+    await settle(tester);
+    await tester.tap(find.text('Premade collections'));
+    await settle(tester);
+    await shoot(tester, '01b0-premade');
     await tester.scrollUntilVisible(
       find.text("Dala'il al-Khayrat"),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     await settle(tester);
-    await shoot(tester, '01b0-library-series');
+    await shoot(tester, '01b0-premade-series');
     await tester.tap(find.text("Dala'il al-Khayrat"));
     await settle(tester);
     await shoot(tester, '01b0-series-page');
@@ -252,8 +357,11 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('Back'));
     await settle(tester);
-    await tester.tap(find.text('Yours'));
+    await tester.tap(find.byTooltip('Back'));
     await settle(tester);
+    await tester.tap(find.text('Your collections'));
+    await settle(tester);
+    await shoot(tester, '01b1b-yours');
 
     // The sheet that decides all of the above, in both of its states: every
     // day, which is the default and what most commitments are, and a single
@@ -276,6 +384,8 @@ void main() {
       '01b2-commit-sheet-every-day',
     );
     await shootSheet('Surah al-Kahf', '01b3-commit-sheet-one-day');
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
     await openTab(WirdiTab.tasbih, '01c-tasbih');
 
     // The goal: the sheet it is chosen from, the ring part way, the tap that

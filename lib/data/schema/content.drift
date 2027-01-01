@@ -124,6 +124,11 @@ ayahsForJuz: SELECT * FROM ayahs WHERE juz = :juz ORDER BY id;
 
 ayahsByIds: SELECT * FROM ayahs WHERE id IN :ids;
 
+-- The whole mushaf without its text: what a khatam counts its milestones
+-- against. ayahs.id is surah * 1000 + ayah, so id order is mushaf order.
+mushafIndex:
+    SELECT surah_number, ayah_number, juz, hizb FROM ayahs ORDER BY id;
+
 dhikrById: SELECT * FROM adhkar WHERE id = :id;
 
 adhkarByIds: SELECT * FROM adhkar WHERE id IN :ids;

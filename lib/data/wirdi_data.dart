@@ -4,6 +4,7 @@ import 'content_database.dart';
 import 'database_files.dart';
 import 'repositories/drift_collection_repository.dart';
 import 'repositories/drift_content_repository.dart';
+import 'repositories/drift_khatam_repository.dart';
 import 'repositories/drift_user_dhikr_repository.dart';
 import 'repositories/drift_user_repository.dart';
 import 'sqlite_runtime.dart';
@@ -32,6 +33,7 @@ class WirdiData {
          clock: clock,
        ),
        userDhikrRepository = DriftUserDhikrRepository(user, clock: clock),
+       khatamRepository = DriftKhatamRepository(user, clock: clock),
        userRepository = DriftUserRepository(user, clock: clock);
 
   /// Copies the bundled content asset if needed, opens both databases and
@@ -60,6 +62,7 @@ class WirdiData {
   final ContentRepository contentRepository;
   final CollectionRepository collectionRepository;
   final UserDhikrRepository userDhikrRepository;
+  final KhatamRepository khatamRepository;
   final UserRepository userRepository;
 
   Future<void> close() async {

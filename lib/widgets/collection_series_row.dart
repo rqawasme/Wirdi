@@ -6,11 +6,11 @@ import '../domain/commitment.dart';
 import '../providers/collections.dart';
 import 'collection_row.dart';
 
-/// A work recited in parts, as one row in the Library: its name, how many
+/// A work recited in parts, as one row among the premade collections: its name, how many
 /// parts, and whether any of them is on Home.
 ///
 /// Dala'il al-Khayrat is eleven collections, and as eleven rows it was half
-/// the Library — the same name over and over, differing by a weekday in
+/// the list — the same name over and over, differing by a weekday in
 /// brackets or the name of a supplication. As one row the name is said once,
 /// and the row opens a page of the parts.
 ///

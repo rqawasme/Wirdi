@@ -1,5 +1,6 @@
 import '../../domain/content.dart';
 import '../../domain/item_ref.dart';
+import '../../domain/khatam.dart';
 import '../../domain/errors.dart';
 import '../../domain/repositories.dart';
 import '../content_database.dart';
@@ -75,6 +76,20 @@ class DriftContentRepository implements ContentRepository {
   Future<List<Ayah>> ayahsForJuz(int juz) async {
     final List<AyahRow> rows = await _db.ayahsForJuz(juz: juz).get();
     return rows.map(ayahFromRow).toList(growable: false);
+  }
+
+  @override
+  Future<MushafIndex> mushafIndex() async {
+    final List<MushafIndexResult> rows = await _db.mushafIndex().get();
+    return MushafIndex(<MushafEntry>[
+      for (final MushafIndexResult row in rows)
+        (
+          surah: row.surahNumber,
+          ayah: row.ayahNumber,
+          juz: row.juz,
+          hizb: row.hizb,
+        ),
+    ]);
   }
 
   @override

@@ -8,6 +8,7 @@ import '../domain/commitment.dart';
 import '../domain/content.dart';
 import '../reminders/reminder_scheduler.dart';
 import '../theme/theme.dart';
+import 'reminder_picker.dart';
 
 /// What the name-and-description form came back with.
 @immutable
@@ -472,49 +473,6 @@ class _CommitmentSheetState extends State<_CommitmentSheet> {
   late Weekdays _days = widget.current?.days ?? Weekdays.everyDay;
   late ReminderTime? _reminder = widget.current?.reminder;
 
-  /// The phone said no to notifications when the reminder was turned on.
-  bool _refused = false;
-
-  /// A permission prompt or a time picker is open. A second tap on the switch
-  /// while either is up would open another on top of it.
-  bool _asking = false;
-
-  Future<void> _setReminder(bool on) async {
-    if (!on) {
-      setState(() {
-        _reminder = null;
-        _refused = false;
-      });
-      return;
-    }
-    if (_asking) return;
-    _asking = true;
-    try {
-      final bool allowed = await widget.reminders.requestPermission();
-      if (!mounted) return;
-      setState(() => _refused = !allowed);
-      // Left off rather than set anyway. A reminder the phone will not show
-      // is a switch that says something is going to happen when it is not.
-      if (allowed) await _pickTime();
-    } finally {
-      _asking = false;
-    }
-  }
-
-  /// Turning the reminder on asks for the time straight away, starting from a
-  /// sensible hour for the part of the day; cancelling leaves it off. Once it
-  /// is on, the time row asks again from the time already set.
-  Future<void> _pickTime() async {
-    final ReminderTime from = _reminder ?? _suggestedReminder(_section);
-    final TimeOfDay? picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: from.hour, minute: from.minute),
-      helpText: 'Remind me at',
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _reminder = ReminderTime(picked.hour, picked.minute));
-  }
-
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -561,13 +519,14 @@ class _CommitmentSheetState extends State<_CommitmentSheet> {
                 onChanged: (Weekdays days) => setState(() => _days = days),
               ),
             ),
-            _ReminderPicker(
+            ReminderPicker(
               reminder: _reminder,
-              refused: _refused,
+              days: 'On the days above',
+              suggested: _suggestedReminder(_section),
+              reminders: widget.reminders,
               remindersEnabled: widget.remindersEnabled,
-              onToggled: _setReminder,
-              onPickTime: _pickTime,
-              onOpenSettings: widget.reminders.openSystemSettings,
+              onChanged: (ReminderTime? time) =>
+                  setState(() => _reminder = time),
             ),
             Padding(
               padding: const EdgeInsets.all(WirdiMetrics.space4),
@@ -659,108 +618,6 @@ class _DayPicker extends StatelessWidget {
     );
   }
 }
-
-/// The reminder: a switch, the time once there is one, and a line when the
-/// phone or the Settings switch is going to keep it quiet.
-///
-/// Says nothing about what a reminder is for or what missing one means. It is
-/// a time, on the days already chosen above, and that is all the row claims.
-class _ReminderPicker extends StatelessWidget {
-  const _ReminderPicker({
-    required this.reminder,
-    required this.refused,
-    required this.remindersEnabled,
-    required this.onToggled,
-    required this.onPickTime,
-    required this.onOpenSettings,
-  });
-
-  final ReminderTime? reminder;
-  final bool refused;
-  final bool remindersEnabled;
-  final ValueChanged<bool> onToggled;
-  final VoidCallback onPickTime;
-  final VoidCallback onOpenSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final TextStyle? note = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            WirdiMetrics.space4,
-            WirdiMetrics.space5,
-            WirdiMetrics.space4,
-            0,
-          ),
-          child: Text('Reminder', style: theme.textTheme.labelLarge),
-        ),
-        SwitchListTile(
-          title: const Text('Remind me'),
-          subtitle: Text(
-            reminder == null ? 'No reminder' : 'On the days above',
-          ),
-          value: reminder != null,
-          onChanged: onToggled,
-        ),
-        if (reminder case final ReminderTime time)
-          ListTile(
-            title: const Text('Time'),
-            trailing: Text(
-              formatReminderTime(context, time),
-              style: theme.textTheme.bodyLarge,
-            ),
-            onTap: onPickTime,
-          ),
-        if (refused)
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: WirdiMetrics.space4,
-            ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    'Notifications are off for Wirdi in your phone\'s '
-                    'settings.',
-                    style: note,
-                  ),
-                ),
-                TextButton(
-                  onPressed: onOpenSettings,
-                  child: const Text('Open settings'),
-                ),
-              ],
-            ),
-          )
-        else if (reminder != null && !remindersEnabled)
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: WirdiMetrics.space4,
-            ),
-            child: Text(
-              'Reminders are off in Settings, so this one will not sound '
-              'until they are on again.',
-              style: note,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// [time] the way the phone writes times: 6:30 AM, or 06:30.
-String formatReminderTime(BuildContext context, ReminderTime time) =>
-    MaterialLocalizations.of(context).formatTimeOfDay(
-      TimeOfDay(hour: time.hour, minute: time.minute),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
 
 /// Where the time picker starts when a reminder is first turned on.
 ///

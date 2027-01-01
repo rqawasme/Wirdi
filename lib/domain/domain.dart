@@ -11,6 +11,7 @@ export 'content.dart';
 export 'date_key.dart';
 export 'errors.dart';
 export 'item_ref.dart';
+export 'khatam.dart';
 export 'playback_step.dart';
 export 'progress.dart';
 export 'repositories.dart';

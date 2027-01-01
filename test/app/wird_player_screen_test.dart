@@ -678,6 +678,8 @@ void main() {
       await settle(tester);
       // The row opens the collection's page, and the page's Recite button —
       // Resume, since this one is part-way — opens the player.
+      await tester.tap(find.text('Premade collections'));
+      await settle(tester);
       await tester.tap(find.text('PLACEHOLDER collection 1 english'));
       await settle(tester);
       await tester.tap(find.widgetWithIcon(FilledButton, Icons.play_arrow));
