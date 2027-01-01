@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wirdi/data/wirdi_data.dart';
 import 'package:wirdi/domain/domain.dart';
 import 'package:wirdi/providers/data_providers.dart';
+import 'package:wirdi/providers/settings.dart';
 import 'package:wirdi/providers/streak.dart';
 import 'package:wirdi/routes.dart';
 import 'package:wirdi/screens/home_screen.dart';
@@ -163,37 +165,118 @@ void main() {
   });
 
   group('sections', () {
-    testWidgets('a section with nothing in it is not rendered at all', (
+    CollectionTile tileAt(WidgetTester tester, int index) =>
+        tester.widget(find.byType(CollectionTile).at(index));
+
+    testWidgets('have no headings: each card carries its own', (
+      WidgetTester tester,
+    ) async {
+      final UserRepository user = dbs.userRepository(clock: () => now);
+      await user.commit(mixed, DailySection.morning);
+      await user.commit(simple, DailySection.evening);
+
+      await pumpApp(tester);
+
+      for (final DailySection section in DailySection.values) {
+        expect(find.text(section.label), findsNothing);
+      }
+      expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
+      // And out loud, where neither a light nor an icon is anything.
+      expect(find.bySemanticsLabel(RegExp(', morning, ')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(', evening, ')), findsOneWidget);
+    });
+
+    testWidgets('run today, morning, evening in one grid, whatever the clock', (
+      WidgetTester tester,
+    ) async {
+      final UserRepository user = dbs.userRepository(clock: () => now);
+      // Committed in the reverse of the order they should render in.
+      await user.commit(mixed, DailySection.evening);
+      await user.commit(simple, DailySection.today);
+
+      await pumpApp(tester);
+
+      expect(tileAt(tester, 0).section, DailySection.today);
+      expect(tileAt(tester, 1).section, DailySection.evening);
+      // One of each shares a row, rather than each taking half of its own.
+      expect(
+        tester.getTopLeft(find.byType(CollectionTile).at(0)).dy,
+        tester.getTopLeft(find.byType(CollectionTile).at(1)).dy,
+      );
+    });
+
+    testWidgets('a card for no particular time has no mark', (
       WidgetTester tester,
     ) async {
       await dbs
           .userRepository(clock: () => now)
-          .commit(mixed, DailySection.evening);
+          .commit(mixed, DailySection.today);
 
       await pumpApp(tester);
 
-      // No header, no placeholder, no empty state of its own: a header over
-      // nothing is a promise the screen is not keeping.
-      expect(find.text('Evening'), findsOneWidget);
-      expect(find.text('Today'), findsNothing);
-      expect(find.text('Morning'), findsNothing);
+      expect(find.byType(SectionMark), findsNothing);
     });
 
-    testWidgets(
-      'the order is Today, Morning, Evening whatever the clock says',
-      (WidgetTester tester) async {
-        final UserRepository user = dbs.userRepository(clock: () => now);
-        // Committed in the reverse of the order they should render in.
-        await user.commit(mixed, DailySection.evening);
-        await user.commit(simple, DailySection.today);
+    testWidgets('are lit from the small corner until another is chosen', (
+      WidgetTester tester,
+    ) async {
+      await dbs
+          .userRepository(clock: () => now)
+          .commit(mixed, DailySection.morning);
 
-        await pumpApp(tester);
+      await pumpApp(tester);
 
-        final double today = tester.getTopLeft(find.text('Today')).dy;
-        final double evening = tester.getTopLeft(find.text('Evening')).dy;
-        expect(today, lessThan(evening));
-      },
-    );
+      expect(tileAt(tester, 0).glow, SectionGlow.smallCorner);
+    });
+
+    testWidgets('the sun does not cost a long Arabic name its end', (
+      WidgetTester tester,
+    ) async {
+      const String name = 'PLACEHOLDER A';
+      Future<double> size({required double width}) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: WirdiTheme.light(),
+            home: Center(
+              child: SizedBox.square(
+                dimension: width,
+                child: const CollectionTile(
+                  name: 'x',
+                  nameArabic: name,
+                  totalCount: 1,
+                  section: DailySection.morning,
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.text(name))
+              .didExceedMaxLines,
+          isFalse,
+        );
+        return tester.widget<Text>(find.text(name)).style!.fontSize!;
+      }
+
+      // The test font is a square a letter: thirteen of them, a little wider
+      // than the narrow card has left beside the sun.
+      expect(await size(width: 230), lessThan(await size(width: 400)));
+    });
+
+    testWidgets('keep the sun and the moon with the light turned off', (
+      WidgetTester tester,
+    ) async {
+      final UserRepository user = dbs.userRepository(clock: () => now);
+      await user.setSetting(SettingKeys.sectionGlow, SectionGlow.none.name);
+      await user.commit(mixed, DailySection.morning);
+
+      await pumpApp(tester);
+
+      expect(tileAt(tester, 0).glow, SectionGlow.none);
+      expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+    });
 
     testWidgets('nothing committed leaves the greeting and one empty state', (
       WidgetTester tester,
@@ -994,7 +1077,6 @@ void main() {
       // Not a greyed-out tile and not an empty section: the screen is what
       // today contains, and today does not contain this.
       expect(find.byType(CollectionTile), findsNothing);
-      expect(find.text('Today'), findsNothing);
       expect(find.text('Nothing committed yet'), findsOneWidget);
     });
 
@@ -1011,7 +1093,6 @@ void main() {
 
       await pumpApp(tester);
 
-      expect(find.text('Today'), findsOneWidget);
       expect(find.byType(CollectionTile), findsOneWidget);
     });
 
@@ -1053,8 +1134,10 @@ void main() {
 
       // A Wednesday morning shows; a Friday evening does not. The section says
       // where in the day, the days say whether at all.
-      expect(find.text('Morning'), findsOneWidget);
-      expect(find.text('Evening'), findsNothing);
+      expect(
+        tester.widget<CollectionTile>(find.byType(CollectionTile)).section,
+        DailySection.morning,
+      );
     });
   });
 }

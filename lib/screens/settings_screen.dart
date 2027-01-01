@@ -7,10 +7,11 @@ import '../providers/settings.dart';
 import '../theme/theme.dart';
 import '../widgets/about_sheet.dart';
 import '../widgets/ayah_block.dart';
+import '../widgets/section_glow_picker.dart';
 import '../widgets/text_size_slider.dart';
 import '../widgets/voussoir_stripe.dart';
 
-/// Reading size, translation, transliteration, theme.
+/// Reading size, translation, transliteration, theme, and the light on Home.
 ///
 /// The preview sits above the sliders so that a size change is visible without
 /// leaving the screen, and it is the real [AyahBlock] the reading view uses
@@ -140,6 +141,11 @@ class SettingsScreen extends ConsumerWidget {
                     ThemeMode.dark: 'Dark',
                   },
                   onChanged: controller.setThemeMode,
+                ),
+                const SizedBox(height: WirdiMetrics.space5),
+                SectionGlowPicker(
+                  value: settings.sectionGlow,
+                  onChanged: controller.setSectionGlow,
                 ),
 
                 // Last, and on its own. Sources, credits and licences are not

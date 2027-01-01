@@ -7,5 +7,6 @@ library;
 export 'color_schemes.dart';
 export 'metrics.dart';
 export 'motion.dart';
+export 'section_glow.dart';
 export 'typography.dart';
 export 'wirdi_theme.dart';

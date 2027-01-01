@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/repositories.dart';
+import '../theme/section_glow.dart';
 import '../theme/typography.dart';
 import 'data_providers.dart';
 
@@ -14,6 +15,7 @@ abstract final class SettingKeys {
   static const String arabicScale = 'text.arabic_scale';
   static const String translationScale = 'text.translation_scale';
   static const String themeMode = 'theme.mode';
+  static const String sectionGlow = 'home.section_glow';
   static const String showTranslation = 'text.show_translation';
   static const String showTransliteration = 'text.show_transliteration';
   static const String haptics = 'haptics.enabled';
@@ -46,6 +48,7 @@ final class WirdiSettings {
     this.arabicScale = 1,
     this.translationScale = 1,
     this.themeMode = ThemeMode.light,
+    this.sectionGlow = SectionGlow.smallCorner,
     this.showTranslation = true,
     this.showTransliteration = true,
     this.haptics = true,
@@ -64,6 +67,9 @@ final class WirdiSettings {
   final double translationScale;
 
   final ThemeMode themeMode;
+
+  /// The light on Home's morning and evening cards.
+  final SectionGlow sectionGlow;
 
   /// Whether the translation is shown under each verse.
   ///
@@ -130,6 +136,7 @@ final class WirdiSettings {
     double? arabicScale,
     double? translationScale,
     ThemeMode? themeMode,
+    SectionGlow? sectionGlow,
     bool? showTranslation,
     bool? showTransliteration,
     bool? haptics,
@@ -143,6 +150,7 @@ final class WirdiSettings {
       arabicScale: arabicScale ?? this.arabicScale,
       translationScale: translationScale ?? this.translationScale,
       themeMode: themeMode ?? this.themeMode,
+      sectionGlow: sectionGlow ?? this.sectionGlow,
       showTranslation: showTranslation ?? this.showTranslation,
       showTransliteration: showTransliteration ?? this.showTransliteration,
       haptics: haptics ?? this.haptics,
@@ -180,6 +188,9 @@ class SettingsController extends AsyncNotifier<WirdiSettings> {
       themeMode:
           _themeMode(await repository.setting(SettingKeys.themeMode)) ??
           defaults.themeMode,
+      sectionGlow:
+          _sectionGlow(await repository.setting(SettingKeys.sectionGlow)) ??
+          defaults.sectionGlow,
       showTranslation:
           _bool(await repository.setting(SettingKeys.showTranslation)) ??
           defaults.showTranslation,
@@ -230,6 +241,14 @@ class SettingsController extends AsyncNotifier<WirdiSettings> {
       SettingKeys.themeMode,
       mode.name,
       (WirdiSettings s) => s.copyWith(themeMode: mode),
+    );
+  }
+
+  Future<void> setSectionGlow(SectionGlow glow) {
+    return _set(
+      SettingKeys.sectionGlow,
+      glow.name,
+      (WirdiSettings s) => s.copyWith(sectionGlow: glow),
     );
   }
 
@@ -335,6 +354,13 @@ class SettingsController extends AsyncNotifier<WirdiSettings> {
     'dark' => ThemeMode.dark,
     _ => null,
   };
+
+  static SectionGlow? _sectionGlow(String? raw) {
+    for (final SectionGlow glow in SectionGlow.values) {
+      if (glow.name == raw) return glow;
+    }
+    return null;
+  }
 
   static ArabicFace? _arabicFace(String? raw) {
     for (final ArabicFace face in ArabicFace.values) {

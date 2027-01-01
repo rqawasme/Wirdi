@@ -31,7 +31,7 @@ void main() {
   }
 
   Future<void> pumpSettings(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.physicalSize = const Size(400, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -93,6 +93,54 @@ void main() {
       await pumpSettings(tester);
 
       expect(tile(tester, 'Show transliteration').value, isFalse);
+    });
+  });
+
+  group('morning and evening glow', () {
+    Finder chosen(SectionGlow glow) => find.descendant(
+      of: find.widgetWithText(ListTile, glow.label),
+      matching: find.byIcon(Icons.check),
+    );
+
+    testWidgets('offers four, and starts on the small corner', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(tester);
+
+      expect(SectionGlow.values.map((SectionGlow g) => g.label), <String>[
+        'None',
+        'Small corner',
+        'Medium corner',
+        'Horizon',
+      ]);
+      for (final SectionGlow glow in SectionGlow.values) {
+        expect(
+          chosen(glow),
+          glow == SectionGlow.smallCorner ? findsOneWidget : findsNothing,
+        );
+      }
+    });
+
+    testWidgets('is remembered once chosen', (WidgetTester tester) async {
+      await pumpSettings(tester);
+
+      await tester.tap(find.text('Horizon'));
+      await settle(tester);
+
+      expect(chosen(SectionGlow.horizon), findsOneWidget);
+      expect(chosen(SectionGlow.smallCorner), findsNothing);
+      // Both persisted, so renaming either would silently undo the choice.
+      expect(SettingKeys.sectionGlow, 'home.section_glow');
+      expect(await data.userRepository.setting('home.section_glow'), 'horizon');
+    });
+
+    testWidgets('a stored value it does not know is the default', (
+      WidgetTester tester,
+    ) async {
+      await data.userRepository.setSetting(SettingKeys.sectionGlow, 'aurora');
+      await pumpSettings(tester);
+
+      expect(chosen(SectionGlow.smallCorner), findsOneWidget);
     });
   });
 }

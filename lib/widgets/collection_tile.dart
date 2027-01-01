@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../domain/commitment.dart';
 import '../theme/theme.dart';
 import 'voussoir_stripe.dart';
 
@@ -32,6 +33,10 @@ import 'voussoir_stripe.dart';
 /// stripe, filled — so what changes at the end of a wird is how much of it is
 /// lit and never what it is. There is still no badge, no confetti and no
 /// strike-through.
+///
+/// A morning or evening card says so with a sun or a moon in its leading
+/// corner, and with the light of [glow] over its ground. Home has no headings,
+/// so this is the only place it is said.
 class CollectionTile extends StatelessWidget {
   const CollectionTile({
     super.key,
@@ -43,6 +48,8 @@ class CollectionTile extends StatelessWidget {
     this.week = const <bool>[],
     this.streak = 0,
     this.streakUnit,
+    this.section = DailySection.today,
+    this.glow = SectionGlow.none,
     this.onTap,
   });
 
@@ -98,6 +105,12 @@ class CollectionTile extends StatelessWidget {
   /// that day. Null everywhere else, which is almost everywhere.
   final String? streakUnit;
 
+  /// The part of the day it is committed to. [DailySection.today] is a plain
+  /// card with no mark: it is tied to no time, so there is nothing to say.
+  final DailySection section;
+
+  final SectionGlow glow;
+
   final VoidCallback? onTap;
 
   @override
@@ -107,9 +120,8 @@ class CollectionTile extends StatelessWidget {
     final WirdiTypography type = theme.extension<WirdiTypography>()!;
     final String? nameArabic = this.nameArabic;
 
-    final Color ink = completedToday
-        ? scheme.onSurfaceVariant
-        : scheme.onSurface;
+    final Color quiet = glow.quietInk(section, scheme);
+    final Color ink = completedToday ? quiet : scheme.onSurface;
 
     return Semantics(
       container: true,
@@ -128,87 +140,97 @@ class CollectionTile extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: WirdiMetrics.card,
-            side: BorderSide(
-              color: scheme.outlineVariant,
-              width: WirdiMetrics.hairline,
-            ),
+            side: glow.side(section, scheme),
           ),
           // So the stripe's square ends are cut by the card's corners.
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(WirdiMetrics.space3),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        if (nameArabic != null) ...<Widget>[
-                          _ArabicLine(
-                            name: nameArabic,
-                            style: type.arabicChrome.copyWith(
-                              color: scheme.onSurfaceVariant,
+          // Ink, so a tap's ripple is drawn over the light and not under it.
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: glow.gradient(section, scheme.brightness),
+            ),
+            child: InkWell(
+              onTap: onTap,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(WirdiMetrics.space3),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          if (nameArabic != null) ...<Widget>[
+                            _Marked(
+                              section: section,
+                              child: _ArabicLine(
+                                name: nameArabic,
+                                style: type.arabicChrome.copyWith(color: quiet),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: WirdiMetrics.space2),
-                        ],
-                        // Takes what height is left and clips: the card
-                        // does not grow for a long name, and a name too
-                        // long for it is cut rather than pushing the lines
-                        // below off the bottom of it.
-                        Expanded(
-                          child: ClipRect(
-                            child: Align(
-                              alignment: AlignmentDirectional.topStart,
-                              heightFactor: 1,
-                              child: Text(
-                                name,
-                                style: type.tileName.copyWith(color: ink),
+                            const SizedBox(height: WirdiMetrics.space2),
+                          ],
+                          // Takes what height is left and clips: the card
+                          // does not grow for a long name, and a name too
+                          // long for it is cut rather than pushing the lines
+                          // below off the bottom of it.
+                          Expanded(
+                            child: ClipRect(
+                              child: Align(
+                                alignment: AlignmentDirectional.topStart,
+                                heightFactor: 1,
+                                // With no Arabic line to share, the mark goes
+                                // beside the name: the same corner either way,
+                                // and no line spent on an icon alone.
+                                child: _Marked(
+                                  section: nameArabic == null
+                                      ? section
+                                      : DailySection.today,
+                                  child: Text(
+                                    name,
+                                    style: type.tileName.copyWith(color: ink),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: WirdiMetrics.space2),
-                        _Encouragement(
-                          streak: streak,
-                          unit: streakUnit,
-                          completedToday: completedToday,
-                          style: type.caption.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        if (week.isNotEmpty) ...<Widget>[
                           const SizedBox(height: WirdiMetrics.space2),
-                          _WeekStrip(
-                            days: week,
-                            done: scheme.primary,
-                            notDone: scheme.outline,
+                          _Encouragement(
+                            streak: streak,
+                            unit: streakUnit,
+                            completedToday: completedToday,
+                            style: type.caption.copyWith(color: quiet),
+                          ),
+                          if (week.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: WirdiMetrics.space2),
+                            _WeekStrip(
+                              days: week,
+                              done: scheme.primary,
+                              notDone: scheme.outline,
+                            ),
+                          ],
+                          const SizedBox(height: WirdiMetrics.space2),
+                          _Meta(
+                            totalCount: totalCount,
+                            doneCount: doneCount,
+                            completedToday: completedToday,
+                            colour: quiet,
+                            style: type.caption,
                           ),
                         ],
-                        const SizedBox(height: WirdiMetrics.space2),
-                        _Meta(
-                          totalCount: totalCount,
-                          doneCount: doneCount,
-                          completedToday: completedToday,
-                          colour: scheme.onSurfaceVariant,
-                          style: type.caption,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-                // Solid when the day is done, and not off the counts:
-                // finishing clears the progress row, so `_value` is back at
-                // zero by the time the tile rebuilds. What the stripe says
-                // here is that the wird is finished, not how much is left.
-                VoussoirStripe.progress(
-                  value: completedToday ? 1 : _value,
-                  segments: _segments,
-                ),
-              ],
+                  // Solid when the day is done, and not off the counts:
+                  // finishing clears the progress row, so `_value` is back at
+                  // zero by the time the tile rebuilds. What the stripe says
+                  // here is that the wird is finished, not how much is left.
+                  VoussoirStripe.progress(
+                    value: completedToday ? 1 : _value,
+                    segments: _segments,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -232,11 +254,17 @@ class CollectionTile extends StatelessWidget {
   /// The arch is not in it either — it is a watermark, and it says nothing.
   String get _semanticLabel {
     final String items = '$totalCount ${totalCount == 1 ? 'item' : 'items'}';
+    // The sun, the moon and the light, in a word.
+    final String where = switch (section) {
+      DailySection.today => name,
+      DailySection.morning ||
+      DailySection.evening => '$name, ${section.label.toLowerCase()}',
+    };
     final String today = completedToday
-        ? '$name, $items, done today'
+        ? '$where, $items, done today'
         : doneCount > 0
-        ? '$name, $doneCount of $totalCount done today'
-        : '$name, $items, not started today';
+        ? '$where, $doneCount of $totalCount done today'
+        : '$where, $items, not started today';
     if (week.isEmpty) return today;
     return '$today. $_weekLabel';
   }
@@ -255,6 +283,30 @@ class CollectionTile extends StatelessWidget {
   }
 }
 
+/// [child], with the sun or moon before it when [section] has one.
+class _Marked extends StatelessWidget {
+  const _Marked({required this.section, required this.child});
+
+  final DailySection section;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (section == DailySection.today) return child;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(top: WirdiMetrics.space1 / 2),
+          child: SectionMark(section: section),
+        ),
+        const SizedBox(width: WirdiMetrics.space2),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
 /// The Arabic name, right-aligned on its own line above the English one.
 ///
 /// The line is sized by the text it holds, and is only built when there is a
@@ -265,8 +317,38 @@ class _ArabicLine extends StatelessWidget {
   final String name;
   final TextStyle style;
 
+  /// How far a name may shrink to fit before it is cut instead. The sun or
+  /// moon takes some of the line, and a name a few letters too long for what is
+  /// left is better a little smaller than missing its end.
+  static const double minScale = 0.75;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints constraints) =>
+        _line(_fitted(context, constraints.maxWidth)),
+  );
+
+  TextStyle _fitted(BuildContext context, double width) {
+    // What [Text] will draw: the ambient style's letter spacing counts too.
+    final TextStyle drawn = DefaultTextStyle.of(context).style.merge(style);
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: name, style: drawn, locale: const Locale('ar')),
+      textDirection: TextDirection.rtl,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final double natural = painter.width;
+    painter.dispose();
+    if (natural <= width) return style;
+    // A hair under, so rounding cannot leave it a fraction too wide.
+    final double scale = (width / natural * 0.99).clamp(minScale, 1);
+    return style.copyWith(
+      fontSize: drawn.fontSize! * scale,
+      letterSpacing: (drawn.letterSpacing ?? 0) * scale,
+    );
+  }
+
+  Widget _line(TextStyle style) {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Text(
